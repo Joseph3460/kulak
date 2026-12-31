@@ -1,9 +1,13 @@
-"""Ses panelinin hazır ve kullanıcının eklediği sesleri. Hazır sesler burada üretilir, kayıt değildir."""
+"""Ses panelinin hazır ve kullanıcının eklediği sesleri.
+
+Hazır seslerin üçü serbest lisanslı kayıttır (sesler/KAYNAKLAR.md), kalanlar burada üretilir.
+"""
 
 import array
 import math
 import random
 import subprocess
+import wave
 from functools import cache
 from pathlib import Path
 
@@ -27,16 +31,6 @@ def _sin(f, t):
     return math.sin(2 * math.pi * f * t)
 
 
-def _korna():
-    def f(t):
-        # Üç kısa, bir uzun öttürme
-        if not (t < 0.12 or 0.18 < t < 0.3 or 0.36 < t < 0.48 or t > 0.54):
-            return 0
-        x = sum(_sin(k * n, t) / n for k in (466, 587, 698) for n in range(1, 7))
-        return math.tanh(x) * (1 if t < 0.54 else math.exp(-(t - 0.54) * 1.5))
-    return _uret(1.6, f)
-
-
 def _davul():
     r = random.Random(1)
 
@@ -52,18 +46,6 @@ def _davul():
     return _uret(1.6, f)
 
 
-def _alkis():
-    r = random.Random(2)
-    n = int(ORNEKLEME * 2.5)
-    v = [0.0] * n
-    for _ in range(420):
-        bas, g = r.randrange(n), r.uniform(0.3, 1) * 1.0
-        for i in range(min(900, n - bas)):
-            v[bas + i] += g * r.uniform(-1, 1) * math.exp(-i / 160)
-    zarf = lambda t: min(1, t * 4) * min(1, (2.5 - t) * 1.2)
-    return _uret(2.5, lambda t: v[min(n - 1, int(t * ORNEKLEME))] * zarf(t))
-
-
 def _cirlak():
     return _uret(2.4, lambda t: _sin(4300, t) * max(0, _sin(28, t)) * (1 if (t % 0.8) < 0.35 else 0), 0.4)
 
@@ -72,12 +54,13 @@ def _dogru():
     return _uret(0.9, lambda t: _sin(988, t) * math.exp(-t * 9) + (_sin(1319, t) * math.exp(-(t - 0.12) * 5) if t > 0.12 else 0))
 
 
-def _yanlis():
-    return _uret(0.8, lambda t: math.tanh(3 * (_sin(147, t) + _sin(155, t))) * (1 if t < 0.25 or t > 0.33 else 0))
+def _kayit(dosya):
+    with wave.open(str(Path(__file__).with_name("sesler") / f"{dosya}.wav")) as w:
+        return [x / 32768 for x in array.array("h", w.readframes(w.getnframes()))]
 
 
-HAZIR = {"Korna": ("📣", _korna), "Ba dum tss": ("🥁", _davul), "Alkış": ("👏", _alkis),
-         "Cırcır böceği": ("🦗", _cirlak), "Doğru": ("✅", _dogru), "Yanlış": ("❌", _yanlis)}
+HAZIR = {"Korna": ("📣", lambda: _kayit("korna")), "Ba dum tss": ("🥁", _davul), "Alkış": ("👏", lambda: _kayit("alkis")),
+         "Cırcır böceği": ("🦗", _cirlak), "Doğru": ("✅", _dogru), "Yanlış": ("❌", lambda: _kayit("yanlis"))}
 
 
 def _klasor(klasor):

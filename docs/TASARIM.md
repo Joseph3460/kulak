@@ -23,7 +23,7 @@ Elenenler: C++/Qt (geliştirmesi yavaş), Electron (ağır, sese dolaylı erişi
 7. Görünüm: `tema.py`; basılabilen her şey tuş gibi görünür, basılamayan düzdür; koyu ve açık tema.
 8. Efektler (kartlardaki "Efektler" penceresi). Kulaklık: ses dengeleme, sınırlayıcı, bas, crossfeed. Mikrofon:
    kompresör, yankı engelleme (PipeWire echo-cancel, varsayılan çıkışı dinler).
-9. Ses paneli: 6 üretilmiş ses ve kullanıcının dosyaları; paylaşılan bellek dosyasından mikrofona karışır.
+9. Ses paneli: 6 hazır ses (3 CC0 kayıt, 3 üretilmiş) ve kullanıcının dosyaları; paylaşılan bellek dosyasından mikrofona karışır.
 10. Oyun/sohbet dengesi: uygulamalar adına göre ayrılır, 🎮/💬 düğmesiyle değişir. Çıkışta sesler geri alınır.
 
 Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).

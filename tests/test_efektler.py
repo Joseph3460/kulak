@@ -134,8 +134,17 @@ class PanelSesleri(unittest.TestCase):
         for ad in panel_sesleri.HAZIR:
             v = panel_sesleri.yukle(ad)
             self.assertTrue(0.3 < max(map(abs, v)) <= 0.9, ad)
-            self.assertTrue(0.2 < len(v) / 48000 < 4, ad)
+            self.assertTrue(0.2 < len(v) / 48000 < 6, ad)
             self.assertLess(abs(v[-1]), 0.05, ad)
+
+    def test_alkis_korna_ve_yanlis_kayittan_gelir(self):
+        klasor = Path(panel_sesleri.__file__).with_name("sesler")
+        kaynaklar = (klasor / "KAYNAKLAR.md").read_text()
+        for ad, dosya in (("Alkış", "alkis"), ("Korna", "korna"), ("Yanlış", "yanlis")):
+            with wave.open(str(klasor / f"{dosya}.wav")) as w:
+                self.assertEqual((w.getframerate(), w.getnchannels(), w.getsampwidth()), (48000, 1, 2))
+                self.assertEqual(len(panel_sesleri.yukle(ad)), w.getnframes())
+            self.assertIn(f"{dosya}.wav", kaynaklar)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg yok")
     def test_dosya_ekle_yukle_sil(self):
