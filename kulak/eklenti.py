@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 KAYNAK = Path(__file__).with_name("eklenti.c")
+HAZIR = Path(__file__).with_name("eklenti.so")  # yalnızca tek dosyalık pakette bulunur
 
 
 class DerlemeHatasi(Exception):
@@ -27,12 +28,16 @@ def hazir_mi():
 
 
 def hazirla(klasor=None):
-    """Eklenti yoksa derler, yolunu döndürür."""
+    """Eklenti yoksa derler (pakette hazır geleni kopyalar), yolunu döndürür."""
     yol = eklenti_yolu(klasor)
     if yol.is_file():
         return yol
     yol.parent.mkdir(parents=True, exist_ok=True)
     gecici = yol.with_suffix(f".{os.getpid()}.tmp")
+    if HAZIR.is_file():
+        gecici.write_bytes(HAZIR.read_bytes())
+        gecici.replace(yol)
+        return yol
     try:
         s = subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-fvisibility=hidden", "-Wall", "-Wextra",
                             "-o", str(gecici), str(KAYNAK), "-lrubberband", "-lm"],

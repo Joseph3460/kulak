@@ -10,14 +10,31 @@ from .ses_degistirici import KENDI, SESLER
 
 PAKET = "noise-suppression-for-voice"
 EKLENTI = "librnnoise_ladspa"
+PAKETTEKI = Path(__file__).with_name(f"{EKLENTI}.so")  # yalnızca tek dosyalık pakette bulunur
 
 # Konuşma sayılma eşiği (%). Yükseldikçe konuşma dışındaki sesler daha sert kesilir.
 SEVIYELER = {"Hafif": 0.0, "Normal": 40.0, "Güçlü": 80.0}
 
 
-def kurulu_mu():
+def eklenti_adi():
+    """PipeWire'a verilecek ad: sistemdeki eklenti, yoksa paketle gelenin yolu, o da yoksa None."""
     klasorler = os.environ.get("LADSPA_PATH", "/usr/lib64/ladspa:/usr/lib/ladspa").split(":")
-    return any((Path(k) / f"{EKLENTI}.so").is_file() for k in klasorler if k)
+    if any((Path(k) / f"{EKLENTI}.so").is_file() for k in klasorler if k):
+        return EKLENTI
+    if not PAKETTEKI.is_file():
+        return None
+    # Paket her açılışta başka yere bağlanır, süreç ise kalıcı bir yol ister
+    yol = eklenti.veri_klasoru() / PAKETTEKI.name
+    if not yol.is_file() or yol.stat().st_size != PAKETTEKI.stat().st_size:
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        gecici = yol.with_suffix(f".{os.getpid()}.tmp")
+        gecici.write_bytes(PAKETTEKI.read_bytes())
+        gecici.replace(yol)
+    return str(yol)
+
+
+def kurulu_mu():
+    return eklenti_adi() is not None
 
 
 @dataclass
@@ -78,7 +95,7 @@ def filtre_metni(cihaz, ayar: GurultuAyar):
         return yapilandirma(*moduller)
     dugumler, bag = [], ""
     if ayar.acik:
-        dugumler.append(f'{{ type = ladspa name = rnnoise plugin = {EKLENTI} label = noise_suppressor_mono '
+        dugumler.append(f'{{ type = ladspa name = rnnoise plugin = {tirnak(eklenti_adi() or EKLENTI)} label = noise_suppressor_mono '
                         f'control = {{ "VAD Threshold (%)" = {SEVIYELER[ayar.seviye]} "VAD Grace Period (ms)" = 300.0 '
                         f'"Retroactive VAD Grace (ms)" = 0.0 }} }}')
     if _eklentili(ayar):

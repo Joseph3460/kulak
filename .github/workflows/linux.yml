@@ -1,0 +1,77 @@
+name: Linux
+on:
+  push:
+    branches: [main, appimage]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  derle:
+    runs-on: ubuntu-22.04  # eski glibc: paket daha yeni bütün dağıtımlarda çalışsın
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libgirepository1.0-dev libcairo2-dev gir1.2-glib-2.0 librubberband-dev ffmpeg \
+            libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
+      - run: pip install PySide6==6.12.1 "PyGObject<3.52" pyinstaller
+      - run: linux/appimage.sh
+      - run: ls -l dist
+      - name: Testler
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kulak-Linux
+          path: dist/Kulak-x86_64.AppImage
+          if-no-files-found: error
+
+  dene:
+    needs: derle
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ad: arch
+            imaj: archlinux:latest
+            kur: pacman -Syu --noconfirm --needed dbus pipewire-audio pipewire-pulse libpulse wireplumber procps-ng libglvnd fontconfig libxkbcommon
+          - ad: fedora
+            imaj: fedora:latest
+            kur: dnf install -y dbus-daemon pipewire pipewire-utils pipewire-pulseaudio pulseaudio-utils wireplumber procps-ng util-linux libglvnd-egl libglvnd-glx fontconfig libxkbcommon
+          - ad: debian
+            imaj: debian:stable
+            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon0
+          - ad: ubuntu
+            imaj: ubuntu:26.04
+            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon0
+    name: ${{ matrix.ad }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.imaj }}
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+      LC_ALL: C.UTF-8
+      DEBIAN_FRONTEND: noninteractive
+      APPIMAGE_EXTRACT_AND_RUN: "1"  # kapsayıcıda FUSE yok
+    steps:
+      - run: ${{ matrix.kur }}
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kulak-Linux
+      - run: chmod +x Kulak-x86_64.AppImage; wireplumber --version
+      - run: timeout 150 dbus-run-session -- bash linux/dene.sh Kulak-x86_64.AppImage

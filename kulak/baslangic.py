@@ -19,11 +19,11 @@ def ayarla(acik, yol=None):
     if not acik:
         yol.unlink(missing_ok=True)
         return
-    _yaz(yol, " --gizli", GORSEL / "kulak.svg")
+    _yaz(yol, " --gizli", "kulak" if os.environ.get("APPIMAGE") else GORSEL / "kulak.svg")
 
 
 def _yaz(yol, secenek, simge):
-    program = Path(__file__).resolve().parent.parent / "kulak-ac"
+    program = os.environ.get("APPIMAGE") or Path(__file__).resolve().parent.parent / "kulak-ac"
     yol.parent.mkdir(parents=True, exist_ok=True)
     yol.write_text("[Desktop Entry]\nType=Application\nName=Kulak\nComment=Kulaklık ve mikrofon yönetimi\n"
                    f'Exec="{program}"{secenek}\nIcon={simge}\nCategories=AudioVideo;Audio;Mixer;Qt;\n'
