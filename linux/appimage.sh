@@ -20,9 +20,13 @@ pyinstaller --noconfirm --onedir --name Kulak --distpath "$is/dist" --workpath "
     --hidden-import gi.repository.Gio --hidden-import gi.repository.GLib \
     --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick --exclude-module gi.repository.Gtk \
     --add-data "$PWD/kulak/gorsel:kulak/gorsel" --add-data "$PWD/kulak/sesler:kulak/sesler" \
-    --add-data "$PWD/kulak/eklenti.c:kulak" --add-data "$is/eklenti.so:kulak" --add-data "$is/librnnoise_ladspa.so:kulak" \
+    --add-data "$PWD/kulak/eklenti.c:kulak" \
     linux/baslat.py
 d="$is/dist/Kulak"
+# rnnoise libatomic ister; Arch ve Fedora'da ayrı paket olduğu için yanına konur
+patchelf --set-rpath '$ORIGIN' "$is/librnnoise_ladspa.so"
+cp -L "$(gcc -print-file-name=libatomic.so.1)" "$is/libatomic.so.1"
+cp "$is/eklenti.so" "$is/librnnoise_ladspa.so" "$is/libatomic.so.1" "$d/_internal/kulak/"
 cp kulak/gorsel/kulak.svg "$d/kulak.svg"
 ln -s kulak.svg "$d/.DirIcon"
 ln -s Kulak "$d/AppRun"
@@ -34,4 +38,5 @@ indir https://github.com/AppImage/type2-runtime/releases/download/20251108/runti
     2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 chmod +x "$is/arac"
 mkdir -p dist
+cp "$is/eklenti.so" dist/  # testler pakete giren dosyayı ölçsün
 ARCH=x86_64 "$is/arac" --appimage-extract-and-run --no-appstream --runtime-file "$is/runtime" "$d" dist/Kulak-x86_64.AppImage

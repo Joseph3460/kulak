@@ -24,12 +24,14 @@ def eklenti_adi():
     if not PAKETTEKI.is_file():
         return None
     # Paket her açılışta başka yere bağlanır, süreç ise kalıcı bir yol ister
-    yol = eklenti.veri_klasoru() / PAKETTEKI.name
-    if not yol.is_file() or yol.stat().st_size != PAKETTEKI.stat().st_size:
-        yol.parent.mkdir(parents=True, exist_ok=True)
-        gecici = yol.with_suffix(f".{os.getpid()}.tmp")
-        gecici.write_bytes(PAKETTEKI.read_bytes())
-        gecici.replace(yol)
+    klasor = eklenti.veri_klasoru()
+    for kaynak in (PAKETTEKI.with_name("libatomic.so.1"), PAKETTEKI):  # ilki eklentinin yanında arandığı kitaplık
+        yol = klasor / kaynak.name
+        if kaynak.is_file() and (not yol.is_file() or yol.stat().st_size != kaynak.stat().st_size):
+            klasor.mkdir(parents=True, exist_ok=True)
+            gecici = yol.with_suffix(f".{os.getpid()}.tmp")
+            gecici.write_bytes(kaynak.read_bytes())
+            gecici.replace(yol)
     return str(yol)
 
 

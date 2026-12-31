@@ -29,9 +29,12 @@ class Paket(unittest.TestCase):
         with mock.patch.dict(os.environ, ortam), mock.patch.object(gurultu, "PAKETTEKI", paketteki):
             self.assertIsNone(gurultu.eklenti_adi())
             paketteki.write_bytes(b"rnnoise")
+            (self.k / "libatomic.so.1").write_bytes(b"atomic")
             yol = self.k / "veri" / "kulak" / "librnnoise_ladspa.so"
             self.assertEqual(gurultu.eklenti_adi(), str(yol))
             self.assertEqual(yol.read_bytes(), b"rnnoise")
+            # Temiz Arch ve Fedora'da bu kitaplık kurulu değil
+            self.assertEqual(yol.with_name("libatomic.so.1").read_bytes(), b"atomic")
             (self.k / "sistem").mkdir()
             (self.k / "sistem" / "librnnoise_ladspa.so").touch()
             self.assertEqual(gurultu.eklenti_adi(), "librnnoise_ladspa")

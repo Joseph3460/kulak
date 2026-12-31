@@ -24,7 +24,7 @@ pacat --device=deneme_c /dev/zero & cal=$!
 bekle "çalan ses ekolayzerden geçiyor" "pw-link -l | grep -A4 '^pacat' | grep -q 'kulak_eq.deneme_c'"
 kill $cal
 kill -0 $no || ol "Kulak kapanmış"
-pkill -TERM -x Kulak || kill $no
+pkill -TERM -x "AppRun|Kulak" || ol "Kulak süreci bulunamadı"
 wait $no; k=$?
 [ $k = 0 ] || ol "düzgün kapanmadı ($k)"
 bekle "kapanınca filtreler kalktı" "! pactl list short | grep -q kulak_"

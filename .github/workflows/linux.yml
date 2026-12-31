@@ -22,7 +22,7 @@ jobs:
           python-version: "3.13"
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -yq libgirepository1.0-dev libcairo2-dev gir1.2-glib-2.0 librubberband-dev ffmpeg \
+          sudo apt-get install -yq libgirepository1.0-dev libcairo2-dev gir1.2-glib-2.0 patchelf ffmpeg \
             libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
             libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1
       - run: pip install PySide6==6.12.1 "PyGObject<3.52" pyinstaller
@@ -31,7 +31,7 @@ jobs:
       - name: Testler
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m unittest
+        run: cp dist/eklenti.so kulak/ && python -m unittest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
