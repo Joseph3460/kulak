@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -117,6 +118,43 @@ class Model(unittest.TestCase):
         self.assertEqual([(u.etiket, u.akislar, u.ses, u.sessiz) for u in d.calanlar],
                          [("Discord", [1, 2], 70, False), ("Oyun", [3], 100, False)])
         self.assertEqual([(u.etiket, u.hedef) for u in d.dinleyenler], [("Discord", "d")])
+
+
+class KullanilmayanCihaz(unittest.TestCase):
+    """Kullanılmayan cihaz yalnızca adı ve “Bunu kullan” düğmesiyle görünür."""
+
+    def setUp(self):
+        k = tempfile.TemporaryDirectory()
+        self.addCleanup(k.cleanup)
+        self.komutlar = []
+        self.p = Pencere(durum_al=lambda: None, uygula=self.komutlar.append, izle=False,
+                         ayarlar=Ayarlar(Path(k.name) / "a.json"))
+        self.addCleanup(self.p.close)
+
+    def goster(self, *varsayilanlar):
+        self.p.goster(durum_kur([replace(h, varsayilan=h.kimlik in varsayilanlar)
+                                 for h in (HOPARLOR, DIZI, JBL_C, JBL_G)], []))
+
+    def acik(self):
+        return {ad for ad, k in self.p.kartlar.items() if not k.govde.isHidden()}
+
+    def test_yalniz_kullanilan_acik(self):
+        self.goster("h", "d")
+        self.assertEqual(self.acik(), {"h", "d"})
+        self.assertFalse(self.p.kartlar["jc"].kullan.isHidden())
+        self.p.kartlar["jc"].kullan.click()
+        bekle(80)
+        self.assertEqual(self.komutlar, [["set-default-sink", "jc"]])
+        self.goster("jc", "d")
+        self.assertEqual(self.acik(), {"jc", "d"})
+
+    def test_daralan_mikrofonun_denemesi_durur(self):
+        self.goster("h", "d")
+        with mock.patch.object(self.p, "_olcum_degis"), mock.patch.object(self.p, "_dinleme_degis"):
+            k = self.p.kartlar["d"]
+            k.olc.setChecked(True)
+            self.goster("h", "jg")
+            self.assertFalse(k.olc.isChecked())
 
 
 class ApoArayuz(unittest.TestCase):

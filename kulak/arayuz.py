@@ -325,6 +325,11 @@ class Kart(QFrame):
         ust.addWidget(self.kullan, 0, Qt.AlignmentFlag.AlignTop)
         d.addLayout(ust)
 
+        self.govde = QWidget()  # yalnızca kullanılan cihazda görünür
+        d.addWidget(self.govde)
+        d = QVBoxLayout(self.govde)
+        d.setContentsMargins(0, 0, 0, 0)
+        d.setSpacing(12)
         izgara = QGridLayout()
         izgara.setHorizontalSpacing(10)
         izgara.setVerticalSpacing(10)
@@ -479,6 +484,10 @@ class Kart(QFrame):
         self.alt.setText(alt if c.pil is None else f"{alt}, pil %{c.pil}")
         self.kullan.setText("Kullanılıyor" if c.varsayilan else "Bunu kullan")
         self.kullan.setEnabled(not c.varsayilan)
+        self.govde.setVisible(c.varsayilan)
+        if self.olc and not c.varsayilan:  # görünmeyen mikrofon açık kalmasın
+            self.olc.setChecked(False)
+            self.dinle.setChecked(False)
         self._sessiz_goster(c.sessiz)
         surukleniyor = self.ses.isSliderDown() or (self.denge and self.denge.isSliderDown())
         if not surukleniyor and not self._kilit.isActive():
