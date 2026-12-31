@@ -11,12 +11,8 @@ foreach ($i in 1..90) {
 }
 if (-not $k.HasExited) { throw "Kurulum bitmedi" }
 Get-ItemProperty HKLM:\SOFTWARE\EqualizerAPO | Format-List InstallPath, ConfigPath
-$py = (Get-Command python).Source; $g = "$env:RUNNER_TEMP\apo-ac.txt"
-schtasks /create /tn kulak-apo /ru SYSTEM /sc once /st 00:00 /f /tr "`"$py`" `"$PSScriptRoot\apo_ac.py`" `"$g`" 2" | Out-Null
-schtasks /run /tn kulak-apo | Out-Null
-foreach ($i in 1..30) { Start-Sleep 1; if ((Test-Path $g) -and ((Get-Content $g -Raw) -match "TAMAM|Error")) { break } }
-Get-Content $g
-if ((Get-Content $g -Raw) -notmatch "TAMAM") { throw "Cihazlarda açılamadı" }
+python "$PSScriptRoot\apo_ac.py"
+if ($LASTEXITCODE) { throw "Cihazlarda açılamadı" }
 Set-ItemProperty HKLM:\SOFTWARE\EqualizerAPO EnableTrace "true"
 Restart-Service AudioEndpointBuilder -Force
 Start-Service Audiosrv

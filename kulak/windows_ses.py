@@ -259,3 +259,19 @@ class Izleyici(QObject):
     def kapat(self):
         self._dur.set()
         self._is.join(3)
+
+
+def _yonlendirilen(pidler):  # GEÇİCİ TANI
+    kit = ctypes.WinDLL("combase")
+    ad, h, p = "Windows.Media.Internal.AudioPolicyConfig", ctypes.c_void_p(), ctypes.c_void_p()
+    kit.WindowsCreateString(ctypes.c_wchar_p(ad), len(ad), ctypes.byref(h))
+    kit.RoGetActivationFactory(h, ctypes.byref(GUID("{ab3d4648-e242-459f-b02f-541c70306324}")), ctypes.byref(p))
+    t = ctypes.cast(p, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    al = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, wintypes.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_void_p)(t[26])
+    kit.WindowsGetStringRawBuffer.restype = ctypes.c_wchar_p
+    sonuc = []
+    for pid in set(pidler.values()):
+        for rol in (0, 1):
+            y = ctypes.c_void_p()
+            sonuc.append((pid, rol, al(p, pid, 0, rol, ctypes.byref(y)), kit.WindowsGetStringRawBuffer(y, None)))
+    return sys.getwindowsversion().build, sonuc
