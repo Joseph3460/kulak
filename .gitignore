@@ -5,3 +5,4 @@ dist/
 *.spec
 *.ico
 kulak/*.so
+kulak/kulak_vst.*

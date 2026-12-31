@@ -5,7 +5,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton,
                                QToolButton, QVBoxLayout, QWidget)
 
-from . import panel_sesleri
+from . import panel_sesleri, sistem
 from .parcalar import Anahtar, Kaydirici, emoji_simge, imlecle, sonuk
 
 
@@ -185,3 +185,49 @@ class PanelPenceresi(_Acilir):
             except (panel_sesleri.SesDosyasiHatasi, OSError) as e:
                 QMessageBox.warning(self, "Ses eklenemedi", str(e))
             self._doldur()
+
+
+APO_SITESI = QUrl("https://sourceforge.net/projects/equalizerapo/files/latest/download")
+
+
+class YardimPenceresi(_Acilir):
+    """Windows'ta filtreler için gereken Equalizer APO'yu kurdurur ya da cihazda açtırır."""
+
+    hata = Signal(str)
+
+    def __init__(self, ust, sorun, etiket):
+        kur = sorun == "kur"
+        super().__init__(ust, None, "Equalizer APO'yu kur" if kur else "Equalizer APO'yu aç", "yesil")
+        self.setFixedWidth(500)
+        self.d.addWidget(sonuk("Windows, bir programın sese efekt katmasına kendiliğinden izin vermez. "
+                               "Equalizer APO bu işi yapan ücretsiz ve açık kaynaklı bir programdır; Kulak onu kendisi yönetir."))
+        isaretle = ("Listede kulaklığını “Playback devices”, mikrofonunu “Capture devices” bölümünden işaretle." if kur
+                    else f"Açılan listede “{etiket}” cihazını işaretle. Kulaklığın “Playback devices”, mikrofonun "
+                         "“Capture devices” bölümündedir.")
+        adimlar = (["Aşağıdaki düğmeyle siteyi aç, inen dosyayı çalıştır. Soruları olduğu gibi geç.", isaretle]
+                   if kur else ["Aşağıdaki düğmeye bas ve yönetici iznine “Evet” de.", isaretle])
+        for i, a in enumerate([*adimlar, "Bilgisayarı yeniden başlat, sonra Kulak'ı aç."], 1):
+            y = QLabel(f"{i}. {a}")
+            y.setTextFormat(Qt.TextFormat.PlainText)
+            y.setWordWrap(True)
+            self.d.addWidget(y)
+        satir = QHBoxLayout()
+        satir.addStretch()
+        kapat = QPushButton("Kapat")
+        kapat.clicked.connect(self.reject)
+        self.ac = QPushButton("İndirme sayfasını aç" if kur else "Cihaz listesini aç")
+        self.ac.setProperty("vurgulu", True)
+        self.ac.clicked.connect(self._site if kur else self._liste)
+        satir.addWidget(kapat)
+        satir.addWidget(self.ac)
+        self.d.addLayout(satir)
+
+    def _site(self):
+        if not QDesktopServices.openUrl(APO_SITESI):
+            self.hata.emit("Tarayıcı açılamadı. sourceforge.net/projects/equalizerapo adresini elle aç.")
+        self.accept()
+
+    def _liste(self):
+        if not sistem.cihaz_secici_ac():
+            self.hata.emit("Cihaz listesi açılamadı. Başlat menüsünden “Equalizer APO Device Selector”ı aç.")
+        self.accept()

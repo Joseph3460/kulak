@@ -1,6 +1,7 @@
 """Mikrofon filtresi: gürültü engelleme (RNNoise) ve ardından ses değiştirici."""
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def eklenti_adi():
 
 
 def kurulu_mu():
-    return eklenti_adi() is not None
+    return sys.platform == "win32" or eklenti_adi() is not None  # Windows'ta kendi eklentimizin içindedir
 
 
 @dataclass

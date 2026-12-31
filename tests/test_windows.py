@@ -84,6 +84,18 @@ class Model(unittest.TestCase):
                         ham("b", "JBL Tune 530BT Hands-Free AG Audio", 5, "BTHHFENUM", JBL, False))
         self.assertEqual((t["a"][2], t["b"][2]), ("JBL Tune 530BT", "JBL Tune 530BT"))
 
+    def test_pil_kulakligin_iki_parcasini_da_bulur(self):
+        from kulak.pil import Pil, pil_bul
+        d = durum_kur([HOPARLOR, JBL_C, JBL_G], [])
+        piller = [Pil("", "", 80, JBL.upper())]
+        self.assertEqual([pil_bul(c, piller) for c in (*d.cikislar, *d.girisler)], [80, None, 80])
+
+    def test_tasinan_uygulama_yeni_cihazinda_gorunur(self):
+        eski, yeni = oturum(1, "oyun.exe", "h"), oturum(2, "oyun.exe", "jc")
+        eski.aktif = False
+        u = durum_kur([HOPARLOR, JBL_C], [eski, yeni]).calanlar[0]
+        self.assertEqual((u.hedef, u.akislar), ("jc", [1, 2]))
+
     def test_ses_ve_denge(self):
         c = durum_kur([ham("x", "A", 1, "USB", sesler=(80, 40))], []).cikislar[0]
         self.assertEqual((c.ses, c.denge, c.kanal_sayisi), (80, -50, 2))
@@ -107,11 +119,12 @@ class Model(unittest.TestCase):
         self.assertEqual([(u.etiket, u.hedef) for u in d.dinleyenler], [("Discord", "d")])
 
 
-class TemelArayuz(unittest.TestCase):
-    """Filtre altyapısı olmayan sistemde yalnızca çalışan özellikler görünür."""
+class ApoArayuz(unittest.TestCase):
+    """Equalizer APO eksikken filtreler kapalı durur ve ne yapılacağı yazar."""
 
     def setUp(self):
-        for ad, deger in (("FILTRE", False), ("UYGULAMA_TASIMA", False), ("MIKROFON_EN_COK", 100)):
+        self.sorun = {}
+        for ad, deger in (("filtre_sorunu", lambda c: self.sorun.get(c, "kur")), ("MIKROFON_EN_COK", 100)):
             y = mock.patch.object(sistem, ad, deger)
             y.start()
             self.addCleanup(y.stop)
@@ -123,14 +136,39 @@ class TemelArayuz(unittest.TestCase):
         self.addCleanup(self.p.close)
         self.p.goster(durum_kur([HOPARLOR, DIZI, JBL_C, JBL_G], [oturum(1, "oyun.exe")]))
 
-    def test_filtre_isteyenler_gizli(self):
-        for k in self.p.kartlar.values():
-            self.assertEqual((k.eq, k.gurultu, k.efekt_d, k.panel_d), (None, None, None, None))
-        self.assertEqual(self.p.kartlar["jg"].ses.maximum(), 100)
-        self.assertTrue(next(iter(self.p.calan_panel.satirlar.values())).hedef.isHidden())
+    def test_eksik_adim_gorunur_ve_giderilince_kaybolur(self):
+        c, g = self.p.kartlar["jc"], self.p.kartlar["jg"]
+        for k in (c, g):
+            self.assertFalse((k.eq or k.gurultu).isEnabled() or k.efekt_d.isEnabled())
+            self.assertFalse(k.sorun_kutusu.isHidden())
+        self.assertFalse(g.panel_d.isEnabled())
+        self.sorun = {"jc": "", "jg": "ac", "h": "yeniden", "d": ""}
+        self.p._sorunlari_goster()
+        self.assertTrue(c.eq.isEnabled() and c.efekt_d.isEnabled() and c.sorun_kutusu.isHidden())
+        self.assertFalse(g.gurultu.isEnabled())
+        self.assertIn("bu cihazda", g.sorun_yazi.text())
+        h = self.p.kartlar["h"]
+        self.assertTrue(h.eq.isEnabled() and h.sorun_d.isHidden() and not h.sorun_kutusu.isHidden())
 
-    def test_yalniz_kullanici_profilleri(self):
-        self.assertEqual(self.p.profil_adlari(), [])
+    def test_yardim_penceresi(self):
+        self.p.kartlar["jc"].sorun_d.click()
+        self.assertEqual(self.p.acilir.ac.text(), "İndirme sayfasını aç")
+        self.p.goster(durum_kur([HOPARLOR, DIZI, JBL_C, JBL_G], []))
+        self.assertTrue(self.p.acilir)  # durum yenilenince kapanmaz
+        self.p.acilir.close()
+        self.sorun = {"jc": "ac"}
+        self.p._sorunlari_goster()
+        self.p.kartlar["jc"].sorun_d.click()
+        with mock.patch.object(sistem, "cihaz_secici_ac", return_value=False):
+            self.p.acilir.ac.click()
+        self.assertIn("Device Selector", self.p.hata.text())
+
+    def test_uygulama_baska_cihaza_verilir(self):
+        satir = next(iter(self.p.calan_panel.satirlar.values()))
+        self.assertFalse(satir.hedef.isHidden())
+        self.assertEqual(self.p.kartlar["jg"].ses.maximum(), 100)
+
+    def test_kullanici_profili(self):
         self.assertTrue(self.p.profil_kaydet("Gece"))
         self.p.profil_uygula("Gece")
         bekle(80)
@@ -202,6 +240,51 @@ class GercekWindows(unittest.TestCase):
         self.assertEqual((u.ses, u.sessiz), (35, True))
         self.assertTrue(u.simge.lower().endswith(".exe"))
         w.uygula(["set-sink-input-mute", no, "0"])
+
+    def test_uygulama_baska_cihaza_tasinir(self):
+        import subprocess
+        w, d = self.durum()
+        if len(d.cikislar) < 2:
+            self.skipTest("Tek çıkış var")
+        s = subprocess.Popen([sys.executable, "-c", "import winsound\nfor _ in range(20): winsound.PlaySound("
+                              "r'C:\\Windows\\Media\\Alarm01.wav', winsound.SND_FILENAME)"])
+        self.addCleanup(s.wait)
+        self.addCleanup(s.kill)
+
+        def bul(kosul):
+            son = time.time() + 15
+            while not (u := next((u for u in w.durum_al().calanlar if kosul(u)), None)) and time.time() < son:
+                time.sleep(.3)
+            return u
+        u = bul(lambda u: True)
+        self.assertTrue(u)
+        hedef = next(c.ad for c in d.cikislar if c.ad != u.hedef)
+        w.uygula(["move-sink-input", str(u.akislar[0]), hedef])
+        self.assertTrue(bul(lambda u: u.hedef == hedef), [(u.hedef, u.akislar) for u in w.durum_al().calanlar])
+
+    def test_ses_dosyasi_eklenir(self):
+        from kulak import panel_sesleri
+        with tempfile.TemporaryDirectory() as k:
+            ad = panel_sesleri.ekle(Path(__file__).parent.parent / "kulak" / "sesler" / "korna.wav", k)
+            v = panel_sesleri.yukle(ad, k)
+            self.assertAlmostEqual(max(map(abs, v)), .7, places=3)
+            self.assertGreater(len(v), 48000)
+            (Path(k) / "yazi.mp3").write_text("ses değil")
+            with self.assertRaises(panel_sesleri.SesDosyasiHatasi):
+                panel_sesleri.ekle(Path(k) / "yazi.mp3", k)
+
+    def test_onizleme_durdurulur(self):
+        from kulak import qt_ses
+        _, d = self.durum()
+        hatalar = []
+        s = qt_ses.onizle(uyg, d.cikislar[0].ad, [.1] * 96000, .5, hatalar.append)
+        bekle(400)
+        s.durdur()
+        s.durdur()
+        self.assertEqual(hatalar, [])
+
+    def test_pil_sorgusu(self):
+        self.assertEqual(sistem.piller(), [])  # bu makinede Bluetooth yok
 
     def test_izleyici_degisikligi_gorur(self):
         w, d = self.durum()

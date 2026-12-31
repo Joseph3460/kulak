@@ -6,21 +6,20 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PySide6.QtCore import QFileInfo, QProcess, QRectF, QSize, QStandardPaths, Qt, QTimer, Signal
+from PySide6.QtCore import QFileInfo, QProcess, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileIconProvider, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from . import denetim, efektler, eklenti, gurultu, profiller, sistem, tema
-from .acilir import EfektPenceresi, PanelPenceresi
+from . import denetim, efektler, gurultu, profiller, sistem, tema
+from .acilir import EfektPenceresi, PanelPenceresi, YardimPenceresi
 from .ayarlar import Ayarlar
 from .cozumleyici import Cihaz, Durum, Tur, Uygulama
-from .ekolayzer import BANTLAR, HAZIR, OZEL, SINIR, EkAyar, Ekolayzer
-from .gurultu import SEVIYELER, Gurultu, GurultuAyar
-from .panel import Panel
+from .ekolayzer import BANTLAR, HAZIR, OZEL, SINIR, EkAyar
+from .gurultu import SEVIYELER, GurultuAyar
 from .panel_sesleri import yukle as ses_yukle
 from .parcalar import Anahtar, Kaydirici, emoji_simge, imlecle, koyu_mu, sonuk, tema_simgesi
-from .pil import pil_bul, piller
+from .pil import pil_bul
 from .ses_degistirici import KENDI, SESLER
 from .sohbet import SohbetDengesi
 from .sinama import seviye, test_sesi
@@ -284,6 +283,7 @@ class Kart(QFrame):
     dinleme_istendi = Signal(str, bool)
     efekt_istendi = Signal(str)
     panel_istendi = Signal(str)
+    yardim_istendi = Signal(str, str)  # (sorun, cihaz etiketi)
 
     def __init__(self, c: Cihaz, eq_ayar: EkAyar | None = None, eq_genis=False,
                  ge_ayar: GurultuAyar | None = None):
@@ -355,12 +355,24 @@ class Kart(QFrame):
             izgara.addWidget(self.ortala, 1, 2)
         d.addLayout(izgara)
 
+        self.sorun = ""
+        self.sorun_kutusu = QWidget()
+        sd = QHBoxLayout(self.sorun_kutusu)
+        sd.setContentsMargins(0, 0, 0, 0)
+        self.sorun_yazi = sonuk()
+        self.sorun_d = QPushButton()
+        self.sorun_d.setProperty("vurgulu", True)
+        self.sorun_d.clicked.connect(lambda: self.yardim_istendi.emit(self.sorun, self.c.etiket))
+        sd.addWidget(self.sorun_yazi, 1)
+        sd.addWidget(self.sorun_d, 0, Qt.AlignmentFlag.AlignTop)
+        self.sorun_kutusu.hide()
+        d.addWidget(self.sorun_kutusu)
         self.eq = None
-        if sistem.FILTRE and c.cikis and c.kanal_sayisi == 2:
+        if c.cikis and c.kanal_sayisi == 2:
             self.eq = EkolayzerPaneli(eq_ayar or EkAyar(), eq_genis)
             d.addWidget(self.eq)
         self.gurultu = None
-        if sistem.FILTRE and not c.cikis:
+        if not c.cikis:
             self.gurultu = GurultuPaneli(ge_ayar or GurultuAyar())
             d.addWidget(self.gurultu)
 
@@ -416,6 +428,25 @@ class Kart(QFrame):
             self.profil.clicked.connect(lambda: self.komut.emit("profil", denetim.profil_komutu(self.c, hedef)))
             d.addWidget(self.profil, 0, Qt.AlignmentFlag.AlignLeft)
         self.guncelle(c)
+
+    def sorun_goster(self, sorun):
+        """Windows'ta filtrelerin çalışması için eksik olan adım. Eksik yoksa boş."""
+        filtre = self.eq or self.gurultu
+        if not filtre or sorun == self.sorun:
+            return
+        self.sorun = sorun
+        neler = "Ekolayzer ve efektler" if self.eq else "Gürültü engelleme, ses değiştirici ve ses paneli"
+        yazi, dugme = {"kur": (f"{neler} için ücretsiz Equalizer APO programı gerekir.", "Nasıl kurarım?"),
+                       "ac": (f"{neler} için Equalizer APO bu cihazda açılmalı.", "Nasıl açarım?"),
+                       "yeniden": ("Equalizer APO az önce açıldı. Çalışması için bilgisayarı yeniden başlat.", ""),
+                       }.get(sorun, ("", ""))
+        self.sorun_yazi.setText(yazi)
+        self.sorun_d.setText(dugme)
+        self.sorun_d.setVisible(bool(dugme))
+        self.sorun_kutusu.setVisible(bool(yazi))
+        for w in (filtre, self.efekt_d, self.panel_d):
+            if w:
+                w.setEnabled(not dugme)
 
     def _efekt_sayisi(self, n):
         self.efekt_d.setText(f"Efektler ({n})" if n else "Efektler")
@@ -559,7 +590,7 @@ class UygulamaSatiri(QWidget):
             for etiket, ad in secenekler:
                 self.hedef.addItem(etiket, ad)
         self.hedef.setCurrentIndex(self.hedef.findData(u.hedef))
-        self.hedef.setVisible(sistem.UYGULAMA_TASIMA and len(secenekler) > 1)
+        self.hedef.setVisible(len(secenekler) > 1)
         if not self.ses.isSliderDown() and not self._kilit.isActive():
             self._yukleniyor = True
             self.ses.setValue(u.ses)
@@ -633,14 +664,14 @@ class Pencere(QWidget):
         self._isci = ThreadPoolExecutor(1)  # tek işçi: komutlar sırayla, pencere donmadan çalışır
         self._bekleyen = {}
         self._ayarlar = ayarlar or Ayarlar()
-        self._eq = Ekolayzer(eq_baslat or (lambda _, metin: denetim.FiltreSureci(self, metin)))
-        self._ge = Gurultu(eq_baslat or (lambda _, metin: denetim.FiltreSureci(self, metin)))
+        self._eq, self._ge = sistem.filtre_yoneticileri(
+            eq_baslat or (lambda _, metin: denetim.FiltreSureci(self, metin)))
         for yonetici, kayit in ((self._eq, self._ayarlar.ekolayzer()), (self._ge, self._ayarlar.gurultu())):
             for cihaz, a in kayit.items():
                 if yonetici is self._ge:
                     a.ses = KENDI  # dünden kalan robot sesiyle görüşmeye girilmesin
                 yonetici.ayarla(cihaz, a)
-        self._ses_sorunu = "" if not izle or not sistem.FILTRE or eklenti.hazir_mi() else "Efektler hazırlanıyor…"
+        self._ses_sorunu = "" if not izle or sistem.filtre_hazir_mi() else "Efektler hazırlanıyor…"
         self._eklenti_bekleniyor = bool(self._ses_sorunu)
         self._profiller = self._ayarlar.profiller()
         self.arka_planda = False  # True ise pencereyi kapatmak yalnızca gizler
@@ -721,9 +752,13 @@ class Pencere(QWidget):
             pil_zaman.timeout.connect(self._pil_yenile)
             pil_zaman.start()
             self._pil_yenile()
-            if sistem.FILTRE:
-                self.ses_hazirlandi.connect(self._ses_durumu)
-                self._isci.submit(self._ses_hazirla)
+            self.ses_hazirlandi.connect(self._ses_durumu)
+            self._isci.submit(self._ses_hazirla)
+            if sistem.WINDOWS:  # Equalizer APO dışarıdan kurulur ya da açılır
+                sorun_zaman = QTimer(self)
+                sorun_zaman.setInterval(3000)
+                sorun_zaman.timeout.connect(self._sorunlari_goster)
+                sorun_zaman.start()
 
     def _temala(self):
         self.setStyleSheet(tema.stil(koyu_mu(QApplication)))
@@ -737,7 +772,7 @@ class Pencere(QWidget):
 
     def _ses_hazirla(self):
         try:
-            eklenti.hazirla()
+            sistem.filtre_hazirla()
             self.ses_hazirlandi.emit("")
         except Exception as e:
             self.ses_hazirlandi.emit(str(e))
@@ -754,7 +789,7 @@ class Pencere(QWidget):
     def _pil_yenile(self):
         if self._bitti:
             return
-        self._isci.submit(lambda: self.pil_geldi.emit(piller()))
+        self._isci.submit(lambda: self.pil_geldi.emit(sistem.piller()))
 
     def pilleri_goster(self, liste):
         self._piller = liste
@@ -838,11 +873,21 @@ class Pencere(QWidget):
         w.degisti.connect(degisti)
         self._acilir_ac(w)
 
+    def _sorunlari_goster(self):
+        for ad, k in self.kartlar.items():
+            k.sorun_goster(sistem.filtre_sorunu(ad))
+
+    def _yardim_ac(self, sorun, etiket):
+        w = YardimPenceresi(self, sorun, etiket)
+        w.hata.connect(self._hata_goster)
+        self._acilir_ac(w)
+
     def _panel_ac(self, ad):
         if not self._panel:
-            klasor = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation) or tempfile.gettempdir()
-            self._panel = Panel(f"{klasor}/kulak-panel-{os.getpid()}-{id(self):x}")
-            os.environ["KULAK_PANEL"] = str(self._panel.yol)
+            self._panel = sistem.panel_ac(f"kulak-panel-{os.getpid()}-{id(self):x}")
+            if not self._panel:
+                self._hata_goster("Ses paneli açılamadı. Kulak'ı kapatıp yeniden aç.")
+                return
         # Görüşmedeki uygulama başka bir mikrofon kullanıyor olabilir
         for m in {ad} | {u.hedef for u in self._durum.dinleyenler} | {g.ad for g in self._durum.girisler if g.varsayilan}:
             if m in self.kartlar:
@@ -861,7 +906,11 @@ class Pencere(QWidget):
         self._panel_dur()
         self._panel.cal(veri, guc / 100)
         hedef = next((c.ad for c in self._durum.cikislar if c.varsayilan), None)
-        if bana_da and hedef:
+        if bana_da and hedef and sistem.WINDOWS:
+            from . import qt_ses
+            s = qt_ses.onizle(self, hedef, veri, guc / 200, self._hata_goster)
+            self._onizleme = (s, None) if s else None
+        elif bana_da and hedef:
             with tempfile.NamedTemporaryFile(suffix=".f32", delete=False) as f:
                 f.write(veri.tobytes())
             s = self._surec(["pw-play", "--raw", "--format=f32", "--rate=48000", "--channels=1", f"--volume={guc / 200}",
@@ -873,7 +922,8 @@ class Pencere(QWidget):
         if self._onizleme:
             (s, yol), self._onizleme = self._onizleme, None
             self._oldur(s)
-            Path(yol).unlink(missing_ok=True)
+            if yol:
+                Path(yol).unlink(missing_ok=True)
 
     def _panel_dur(self):
         if self._panel:
@@ -944,8 +994,7 @@ class Pencere(QWidget):
         return d
 
     def profil_adlari(self):
-        # Hazır profiller yalnızca filtre ayarlarından oluşur
-        return [*(profiller.HAZIR_PROFILLER if sistem.FILTRE else ()), *self._profiller]
+        return [*profiller.HAZIR_PROFILLER, *self._profiller]
 
     def profil_uygula(self, ad):
         p = self._profiller.get(ad) or profiller.hazir_profil(ad, self._durum, self._eq.ayarlar, self._ge.ayarlar)
@@ -1060,7 +1109,7 @@ class Pencere(QWidget):
         for satir in self.calan_panel.satirlar.values():
             satir.sohbet_goster(self._sohbet.sohbet_mi(satir.u))
         self._sohbet_uygula(self._sohbet.yeniler(durum.calanlar))
-        if self.acilir and self.acilir.cihaz not in self.kartlar:
+        if self.acilir and self.acilir.cihaz and self.acilir.cihaz not in self.kartlar:
             self.acilir.close()
         self._dinleme_denetle()
         self._filtre_denkle()
@@ -1073,7 +1122,7 @@ class Pencere(QWidget):
         self._filtre_denkle()
 
     def _filtre_denkle(self):
-        if not sistem.FILTRE or self._eklenti_bekleniyor:  # güncelleme sonrası ilk açılış: eklenti derlenmeden süreç başlatma
+        if self._eklenti_bekleniyor:  # güncelleme sonrası ilk açılış: eklenti derlenmeden süreç başlatma
             return
         for yonetici, ad in ((self._eq, "Ekolayzer"), (self._ge, "Mikrofon filtresi")):
             for komut in yonetici.denkle(self._durum):
@@ -1144,6 +1193,8 @@ class Pencere(QWidget):
         k.dinleme_istendi.connect(self._dinleme_degis)
         k.efekt_istendi.connect(self._efekt_ac)
         k.panel_istendi.connect(self._panel_ac)
+        k.yardim_istendi.connect(self._yardim_ac)
+        k.sorun_goster(sistem.filtre_sorunu(c.ad))
         imlecle(k)
         self.kartlar[c.ad] = k
         self._izgara.addWidget(k, satir, sutun, Qt.AlignmentFlag.AlignTop)

@@ -36,6 +36,7 @@ class Cihaz:
     mikrofon_profili: str | None = None  # kapalı mikrofonu açacak kart profili
     muzik_profili: str | None = None  # arama modundan çıkaracak kart profili
     pil: int | None = None  # yüzde
+    kap: str | None = None  # Windows: aygıtın bütün parçalarında ortak kimlik
 
 
 @dataclass

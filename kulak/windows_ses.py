@@ -2,6 +2,7 @@
 
 import ctypes
 import os
+import sys
 import threading
 from contextlib import suppress
 from ctypes import wintypes
@@ -89,7 +90,7 @@ class _Ses:
             comtypes.CoInitializeEx(comtypes.COINIT_MULTITHREADED)
         self.sayac = comtypes.CoCreateInstance(CLSID_MMDeviceEnumerator, IMMDeviceEnumerator,
                                                comtypes.CLSCTX_INPROC_SERVER)
-        self.oturum_sesleri = {}
+        self.oturum_sesleri, self.oturum_pidleri = {}, {}
 
     def _ac(self, aygit, arayuz):
         return aygit.Activate(arayuz._iid_, comtypes.CLSCTX_ALL, None).QueryInterface(arayuz)
@@ -127,12 +128,12 @@ class _Ses:
                 s = o.QueryInterface(ISimpleAudioVolume)
                 with _no_kilidi:
                     no = _nolar.setdefault(o.GetSessionInstanceIdentifier(), len(_nolar) + 1)
-                self.oturum_sesleri[no] = s
+                self.oturum_sesleri[no], self.oturum_pidleri[no] = s, pid
                 yield HamOturum(no, yol, _program_adi(yol), round(s.GetMasterVolume() * 100), bool(s.GetMute()),
-                                aygit.GetId(), yon == CIKIS)
+                                aygit.GetId(), yon == CIKIS, durum == _AKTIF, pid)
 
     def durum(self):
-        self.oturum_sesleri = {}
+        self.oturum_sesleri, self.oturum_pidleri = {}, {}
         cihazlar, oturumlar = [], []
         for yon in (CIKIS, GIRIS):
             varsayilan = self._varsayilan(yon)
@@ -151,6 +152,10 @@ class _Ses:
             for rol in (0, 1, 2):  # genel, müzik, görüşme
                 p.SetDefaultEndpoint(hedef, rol)
             return
+        if tur.startswith("move-"):
+            if pid := self.oturum_pidleri.get(int(hedef)):
+                _yonlendir(pid, CIKIS if tur == "move-sink-input" else GIRIS, degerler[0])
+            return
         if tur.startswith(("set-sink-input-", "set-source-output-")):
             s = self.oturum_sesleri.get(int(hedef))
             if s is None:
@@ -168,6 +173,40 @@ class _Ses:
                 s.SetChannelVolumeLevelScalar(kanal, d, None)
         else:
             s.SetMasterVolumeLevelScalar(_oran(degerler[0]), None)
+
+
+def _yonlendir(pid, yon, cihaz):
+    """Programı bir cihaza bağlar: Ayarlar > Ses > Ses düzeyi karıştırıcısındaki seçimin aynısı.
+
+    Microsoft bu arayüzü belgelemiyor; düzeni açık kaynaklı EarTrumpet'ten alındı.
+    """
+    kit = ctypes.WinDLL("combase")
+    kit.WindowsDeleteString.argtypes = [ctypes.c_void_p]
+
+    def yazi(metin):
+        h = ctypes.c_void_p()
+        kit.WindowsCreateString(ctypes.c_wchar_p(metin), len(metin), ctypes.byref(h))
+        return h
+    arayuz = GUID("{ab3d4648-e242-459f-b02f-541c70306324}" if sys.getwindowsversion().build >= 21390
+                  else "{2a59116d-6c4f-45e0-a74f-707e3fef9258}")
+    sinif, p = yazi("Windows.Media.Internal.AudioPolicyConfig"), ctypes.c_void_p()
+    uc = yazi(rf"\\?\SWD#MMDEVAPI#{cihaz}#" + ("{e6327cad-dcec-4949-ae8a-991e976a79d2}" if yon == CIKIS
+                                             else "{2eef81be-33fa-4800-9670-1cd474972c3f}"))
+    try:
+        if sonuc := kit.RoGetActivationFactory(sinif, ctypes.byref(arayuz), ctypes.byref(p)):
+            raise OSError(f"Uygulama yönlendirme açılamadı: {sonuc & 0xffffffff:#x}")
+        tablo = ctypes.cast(p, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        ata = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, wintypes.UINT, ctypes.c_int, ctypes.c_int,
+                                 ctypes.c_void_p)(tablo[25])
+        try:
+            for rol in (0, 1):  # genel, müzik
+                if sonuc := ata(p, pid, yon, rol, uc):
+                    raise OSError(f"Uygulama taşınamadı: {sonuc & 0xffffffff:#x}")
+        finally:
+            ctypes.WINFUNCTYPE(wintypes.ULONG, ctypes.c_void_p)(tablo[2])(p)  # Release
+    finally:
+        for h in (sinif, uc):
+            kit.WindowsDeleteString(h)
 
 
 def _oran(yuzde):

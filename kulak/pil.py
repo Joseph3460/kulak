@@ -12,13 +12,17 @@ class Pil:
     adres: str
     model: str
     yuzde: int
+    kap: str = ""  # Windows: aygıtın bütün parçalarında ortak kimlik
 
 
 def pil_bul(cihaz, piller):
     m = _ADRES.search(cihaz.ad)
     adres = m.group().replace("_", ":").upper() if m else None
     for p in piller:
-        if (adres and p.adres.upper() == adres) or (not p.adres and p.model and p.model == cihaz.etiket):
+        if p.kap:
+            if p.kap == cihaz.kap:
+                return p.yuzde
+        elif (adres and p.adres.upper() == adres) or (not p.adres and p.model and p.model == cihaz.etiket):
             return p.yuzde
     return None
 

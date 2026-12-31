@@ -1,12 +1,15 @@
 /* Kulak'ın iki LADSPA eklentisi.
  * kulak_ses (mikrofon, tek kanal): kompresör, ses değiştirici, ses paneli.
  *   Perde kaydırma Rubber Band kütüphanesiyle yapılır. Kontroller 0 iken ses gecikmesiz geçer.
+ *   Windows'ta aynı kod windows/vst/kulak_vst.c içine gömülür (KULAK_GOMULU).
  * kulak_cikis (kulaklık, stereo): bas güçlendirici, crossfeed, otomatik dengeleme, sınırlayıcı. */
-#include <fcntl.h>
 #include <stdint.h>
+#ifndef KULAK_GOMULU
+#include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#endif
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,9 +51,13 @@ typedef struct {
     Suzgec s[4];
     float zarf;
     const Panel *panel; size_t panel_boyu;
-    uint32_t panel_sira, panel_yer; int panel_calar;
+    uint32_t panel_sira; double panel_yer; int panel_calar;
 } Kulak;
 
+#ifdef KULAK_GOMULU
+static void panel_ac(Kulak *k) { (void)k; } /* paneli barındıran bağlar */
+static void panel_kapat(Kulak *k) { (void)k; }
+#else
 static void panel_ac(Kulak *k)
 {
     const char *yol = getenv("KULAK_PANEL");
@@ -68,11 +75,21 @@ static void panel_ac(Kulak *k)
     close(fd);
 }
 
+static void panel_kapat(Kulak *k)
+{
+    if (k->panel) munmap((void *)k->panel, k->panel_boyu);
+}
+#endif
+
 static float panel_ornek(Kulak *k)
 {
     uint32_t n = k->panel->uzunluk, en_cok = (k->panel_boyu - sizeof(Panel)) / sizeof(float);
-    if (k->panel_yer >= n || k->panel_yer >= en_cok) { k->panel_calar = 0; return 0; }
-    float x = k->panel->veri[k->panel_yer++] * k->panel->kazanc;
+    if (n > en_cok) n = en_cok;
+    if (k->panel_yer >= n) { k->panel_calar = 0; return 0; }
+    uint32_t i = (uint32_t)k->panel_yer; /* sesler 48 kHz; mikrofonun hızı farklıysa ara değer alınır */
+    float a = k->panel->veri[i], b = i + 1 < n ? k->panel->veri[i + 1] : 0;
+    float x = (a + (b - a) * (float)(k->panel_yer - i)) * k->panel->kazanc;
+    k->panel_yer += 48000 / k->hiz;
     return isfinite(x) ? x : 0;
 }
 
@@ -110,7 +127,7 @@ static void sil(void *h)
 {
     Kulak *k = h;
     if (k->rb) rubberband_live_delete(k->rb);
-    if (k->panel) munmap((void *)k->panel, k->panel_boyu);
+    panel_kapat(k);
     free(k->bg); free(k->bc); free(k);
 }
 
@@ -298,6 +315,7 @@ static void cikis_isle(void *h, unsigned long n)
     }
 }
 
+#ifndef KULAK_GOMULU
 /* port: 1 giriş, 2 çıkış, 4 kontrol, 8 ses. aralık: 0x1 alt, 0x2 üst sınır, 0x200 varsayılan 0 */
 #define K01 { 0x203, 0, 1 }
 static const int portlar[] = { 1 | 8, 2 | 8, 1 | 4, 1 | 4, 1 | 4, 1 | 4 };
@@ -318,3 +336,4 @@ __attribute__((visibility("default"))) const Tanim *ladspa_descriptor(unsigned l
 {
     return i < 2 ? &tanimlar[i] : NULL;
 }
+#endif

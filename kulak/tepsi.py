@@ -92,7 +92,5 @@ class Tepsi(QObject):
         if self.p.ayar_bayragi("tepsi_bildirildi"):
             return
         self.simge.showMessage("Kulak arka planda çalışıyor",
-                               ("Ekolayzer ve gürültü engelleme sürüyor. " if sistem.FILTRE else
-                                f"{self.kisayol.tus} ile mikrofonu susturabilirsin. " if self.kisayol.tus else "")
-                               + "Tamamen kapatmak için tepsi simgesine sağ tıkla.",
+                               "Ekolayzer ve gürültü engelleme sürüyor. Tamamen kapatmak için tepsi simgesine sağ tıkla.",
                                tema.uygulama_simgesi())

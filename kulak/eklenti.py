@@ -14,6 +14,8 @@ class DerlemeHatasi(Exception):
 
 
 def veri_klasoru():
+    if yerel := os.environ.get("LOCALAPPDATA"):  # Windows
+        return Path(yerel) / "Kulak"
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "kulak"
 
 

@@ -2,8 +2,8 @@
 
 import array
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QObject
-from PySide6.QtMultimedia import QAudio, QAudioFormat, QAudioSink, QAudioSource, QMediaDevices
+from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, QObject, QTimer, QUrl
+from PySide6.QtMultimedia import QAudio, QAudioDecoder, QAudioFormat, QAudioSink, QAudioSource, QMediaDevices
 
 from .sinama import seviye
 
@@ -34,11 +34,52 @@ def _onaltilik(veri, bicim):
     return veri
 
 
+def coz(dosya, saniye):
+    """Ses dosyasını 48 kHz tek kanala çevirir. Okunamazsa boş döner."""
+    b = QAudioFormat()
+    b.setSampleRate(48000)
+    b.setChannelCount(1)
+    b.setSampleFormat(QAudioFormat.SampleFormat.Float)
+    v, dongu, c = array.array("f"), QEventLoop(), QAudioDecoder()
+    c.setAudioFormat(b)
+    c.setSource(QUrl.fromLocalFile(str(dosya)))
+
+    def oku():
+        while c.bufferAvailable():
+            v.frombytes(bytes(c.read().constData()))
+        if len(v) >= saniye * 48000:
+            dongu.quit()
+    c.bufferReady.connect(oku)
+    c.finished.connect(dongu.quit)
+    c.error.connect(lambda *_: dongu.quit())
+    QTimer.singleShot(30_000, dongu, dongu.quit)
+    c.start()
+    dongu.exec()
+    c.stop()
+    return v[:saniye * 48000]
+
+
+def onizle(ust, kimlik, ornekler, guc, hata):
+    """Panel sesini kulaklıktan da duyurur. Durdurulabilen bir nesne döndürür."""
+    h = array.array("h", bytes(4 * len(ornekler)))
+    h[::2] = h[1::2] = array.array("h", (int(max(-1, min(1, x * guc)) * 32767) for x in ornekler))
+    return cal(ust, kimlik, bytes(44) + h.tobytes(), hata)
+
+
+class _Calan:
+    def __init__(self, cikis):
+        self._cikis = cikis
+
+    def durdur(self):
+        if self._cikis:
+            self._cikis.stop()
+
+
 def cal(ust, kimlik, wav, hata):
     a = _aygit(kimlik, True)
     if not a:
         hata("Bu cihaz artık bağlı değil.")
-        return
+        return None
     b = QAudioFormat()
     b.setSampleRate(48000)
     b.setChannelCount(2)
@@ -60,9 +101,12 @@ def cal(ust, kimlik, wav, hata):
             # Veri bitince de bazı sürücüler hata kodu bırakır; yalnızca hiç başlamadıysa sorundur
             if not basladi:
                 hata(f"Test sesi çalınamadı ({cikis.error().name}).")
+            calan._cikis = None
             cikis.deleteLater()
+    calan = _Calan(cikis)
     cikis.stateChanged.connect(durum)
     cikis.start(veri)
+    return calan
 
 
 class _Kaynak(QObject):

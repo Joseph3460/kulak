@@ -34,6 +34,8 @@ class HamOturum:
     sessiz: bool
     cihaz: str
     cikis: bool
+    aktif: bool = True
+    pid: int = 0
 
 
 _KULAKLIK_ADI = re.compile(r"head(set|phone)|earphone|earbud|kulakl[ıi]k", re.I)
@@ -78,7 +80,7 @@ def _cihaz(h, kulaklik_kaplari):
     else:
         etiket = "Kablolu kulaklık" if tur is Tur.KULAKLIK else tur.value
     return Cihaz(ad=h.kimlik, etiket=etiket, tur=tur, cikis=h.cikis, baglanti=yol, ses=max(h.sesler, default=0),
-                 denge=_denge(h.sesler), kanal_sayisi=len(h.sesler), sessiz=h.sessiz, varsayilan=h.varsayilan)
+                 denge=_denge(h.sesler), kanal_sayisi=len(h.sesler), sessiz=h.sessiz, varsayilan=h.varsayilan, kap=_kap(h))
 
 
 def kanal_degerleri(n, degerler):
@@ -90,14 +92,15 @@ def kanal_degerleri(n, degerler):
 
 def _uygulamalar(oturumlar):
     sonuc = {}
-    for o in oturumlar:
+    # Uygulama taşınınca eski cihazda susmuş oturumu kalır; o an çalanın cihazı gösterilir
+    for o in sorted(oturumlar, key=lambda o: not o.aktif):
         etiket = o.ad or PureWindowsPath(o.yol).stem or "Bilinmeyen uygulama"
         if etiket.islower():
             etiket = etiket.capitalize()
         anahtar = f"{o.yol.lower()}|{etiket}"
         u = sonuc.get(anahtar)
         if u:
-            u.akislar.append(o.no)
+            u.akislar = sorted([*u.akislar, o.no])
             u.ses = max(u.ses, o.ses)
             u.sessiz = u.sessiz and o.sessiz
         else:

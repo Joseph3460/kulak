@@ -7,6 +7,7 @@ import array
 import math
 import random
 import subprocess
+import sys
 import wave
 from functools import cache
 from pathlib import Path
@@ -87,18 +88,13 @@ def yukle(ad, klasor=None):
 def ekle(dosya, klasor=None):
     """Ses dosyasını panelin biçimine çevirip saklar, adını döndürür. Asıl dosyaya dokunmaz."""
     dosya = Path(dosya)
-    try:
-        s = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", f"file:{dosya}", "-t", str(EN_COK_SANIYE),
-                            "-vn", "-ac", "1", "-ar", str(ORNEKLEME), "-f", "f32le", "-"],
-                           capture_output=True, timeout=30)
-    except FileNotFoundError:
-        raise SesDosyasiHatasi("Ses eklemek için ffmpeg paketini kur.") from None
-    except subprocess.TimeoutExpired:
-        raise SesDosyasiHatasi("Dosya okunamadı: çok uzun sürdü.") from None
-    v = array.array("f")
-    v.frombytes(s.stdout[:len(s.stdout) // 4 * 4])
+    if sys.platform == "win32":
+        from .qt_ses import coz
+        v = coz(dosya, EN_COK_SANIYE)
+    else:
+        v = _ffmpeg(dosya)
     tepe = max(map(abs, v), default=0)
-    if s.returncode or not tepe or not math.isfinite(tepe):
+    if not tepe or not math.isfinite(tepe):
         raise SesDosyasiHatasi(f"{dosya.name} bir ses dosyası değil ya da sessiz.")
     v = array.array("f", (x / tepe * 0.7 for x in v))
     hedef = _klasor(klasor)
@@ -109,6 +105,21 @@ def ekle(dosya, klasor=None):
         ad, i = f"{kok} {i}", i + 1
     (hedef / f"{ad}.f32").write_bytes(v.tobytes())
     return ad
+
+
+def _ffmpeg(dosya):
+    try:
+        s = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", f"file:{dosya}", "-t", str(EN_COK_SANIYE),
+                            "-vn", "-ac", "1", "-ar", str(ORNEKLEME), "-f", "f32le", "-"],
+                           capture_output=True, timeout=30)
+    except FileNotFoundError:
+        raise SesDosyasiHatasi("Ses eklemek için ffmpeg paketini kur.") from None
+    except subprocess.TimeoutExpired:
+        raise SesDosyasiHatasi("Dosya okunamadı: çok uzun sürdü.") from None
+    v = array.array("f")
+    if not s.returncode:
+        v.frombytes(s.stdout[:len(s.stdout) // 4 * 4])
+    return v
 
 
 def sil(ad, klasor=None):
