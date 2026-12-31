@@ -2,7 +2,7 @@
 
 # Kulak
 
-Linux için kulaklık ve mikrofon yöneticisi. Kulaklığı ve mikrofonu ayrı ayrı algılar; mikrofonlu kulaklığın iki yarısını birbirine bağlı gösterir. Ses ayarları, ekolayzer, gürültü engelleme, ses değiştirici ve ses paneli tek pencerededir.
+Linux ve Windows için kulaklık ve mikrofon yöneticisi. Kulaklığı ve mikrofonu ayrı ayrı algılar; mikrofonlu kulaklığın iki yarısını birbirine bağlı gösterir. Ses ayarları, ekolayzer, gürültü engelleme, ses değiştirici ve ses paneli tek pencerededir.
 
 ![Kulak penceresi](docs/goruntuler/ana-pencere.png)
 
@@ -95,13 +95,13 @@ Gürültü engelleme ve efektler paketin içindedir. Sistemde şunlar olmalı; g
 
 ## Windows
 
-Windows 10 ve 11 için temel sürüm vardır: cihazlar, uygulama sesleri, oyun/sohbet dengesi, tepsi ve kısayol. Ekolayzer, efektler ve ses paneli şimdilik yalnızca Linux'tadır. Kurulum ve ayrıntılar: [docs/WINDOWS.md](docs/WINDOWS.md).
+Özellikleri Linux sürümüyle aynıdır. Ekolayzer, efektler, gürültü engelleme, ses değiştirici ve ses paneli için ücretsiz Equalizer APO programı gerekir; Kulak kurulumda yol gösterir. Kurulum ve ayrıntılar: [docs/WINDOWS.md](docs/WINDOWS.md).
 
 ## Bilmen gerekenler
 
 - Ekolayzer, efektler ve gürültü engelleme yalnızca Kulak açıkken çalışır. Pencereyi kapatınca tepside sürer.
 - Mikrofon yalnızca sen bir deneme düğmesine bastığında ya da bir uygulama kullandığında açılır. Kulak ses kaydetmez ve internete veri göndermez.
-- Genel kısayol ve ekrandaki bildirimler KDE Plasma'ya özeldir.
+- Linux'ta genel kısayol ve ekrandaki bildirimler KDE Plasma'ya özeldir.
 
 ## Geliştirme
 

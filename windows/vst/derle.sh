@@ -6,7 +6,7 @@ cik=$(realpath -m "$1"); ara=$(realpath -m "${2:-${TMPDIR:-/tmp}/kulak-vst}")
 cd "$(dirname "$(readlink -f "$0")")"
 mkdir -p "$ara" "$(dirname "$cik")"
 al() { # ad, depo, sürüm, kayıt
-    [ -d "$ara/$1" ] || git clone -q --depth 1 --branch "$3" "https://github.com/$2" "$ara/$1"
+    [ -d "$ara/$1" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "$3" "https://github.com/$2" "$ara/$1"
     test "$(git -C "$ara/$1" rev-parse HEAD)" = "$4"
 }
 al rb breakfastquay/rubberband v4.0.0 1d95888bec3ae0a17c0c4af791810d5a63f6bc35 &
@@ -29,6 +29,6 @@ sp="$b -w -I$ara/sp/include -DFLOATING_POINT -DUSE_SMALLFT -DEXPORT="
     echo "g++ $b -Wall -I$ara/rn/src/common/include -c rnn.cpp -o $o/rnn.o"
     echo "gcc $b -Wall -Wextra -Wno-missing-field-initializers -I$ara/rb -I$ara/sp/include -c kulak_vst.c -o $o/vst.o"
 } | xargs -P "$(nproc)" -I{} sh -c '{} || exit 255'
-if [ "${OS:-}" = Windows_NT ]; then ek="-static"; else ek="-static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL -ldl"; fi
+if [ "${OS:-}" = Windows_NT ]; then ek="-static -latomic"; else ek="-static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL -ldl"; fi
 g++ -shared -s -o "$cik" "$o"/*.o $ek -lm
 ls -l "$cik"

@@ -99,7 +99,22 @@ Pencereyi kapatınca Kulak tepside çalışmayı sürdürür. Simgeye tıklamak 
 
 Sağ tık menüsü: Kulak'ı göster, Mikrofonu sustur, Kulaklığı sustur, Profil, Oturum açılınca başlat, Kulak'ı kapat.
 
-**`Meta+Shift+M`** her yerden mikrofonu susturur ya da açar (Meta, Windows tuşudur). Tuşu KDE Sistem Ayarları > Kısayollar > Kulak bölümünden değiştirebilirsin.
+**`Meta+Shift+M`** her yerden mikrofonu susturur ya da açar (Meta, Windows tuşudur). Tuşu KDE Sistem Ayarları > Kısayollar > Kulak bölümünden değiştirebilirsin. Windows'ta kısayol `Ctrl+Shift+F9`'dur.
+
+## Discord ve benzeri uygulamalarla kullanım
+
+Kulak sesi Discord'dan önce işler, bu yüzden ikisi birlikte çalışır. Aynı işi ikisine birden yaptırmamak yeterlidir (Discord'da **Ayarlar > Ses ve Görüntü**):
+
+| Kulak'ta açıksa | Discord'da |
+|---|---|
+| Gürültü engelleme | Gürültü bastırmayı (Krisp) kapat |
+| Ses değiştirici ya da ses paneli | Krisp'i ve yankı engellemeyi kapat; robot sesini ve müziği gürültü sanıp silebilirler |
+| Yankı engelleme | Yankı engellemeyi kapat |
+| Konuşma dengeleme | Otomatik kazanç kontrolünü kapat |
+
+- **Giriş hassasiyeti:** Gürültü engellemeyi açınca sesin düzeyi değişebilir. Cümle başların kesiliyorsa Discord'daki hassasiyeti yeniden ayarla.
+- **Azaltma:** Discord biri konuşunca öteki uygulamaları kısabilir. Oyun/sohbet dengesini kullanıyorsan bunu %0 yap.
+- **Susturma:** Kulak'tan susturunca Discord'da açık görünürsün ama sesin gitmez. İkisinden biri kapalıysa duyulmazsın.
 
 ## Komut satırı
 
