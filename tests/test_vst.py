@@ -51,7 +51,7 @@ class Vst(unittest.TestCase):
         k = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(k.cleanup)
         self.k = Path(k.name)
-        self.yuva = {}
+        self.yuva, self.acik = {}, 1
         self.alan(1)
         shutil.copy(VST, self.k)
         self.kit = c.CDLL(str(self.k / Path(VST).name))
@@ -60,12 +60,13 @@ class Vst(unittest.TestCase):
         self._b = DAGIT(lambda e, op, i, *_: int(i >= self.kanal) if op == 4 else 0)
 
     def alan(self, kalp, panel=()):
+        kalp = kalp and int(time.monotonic() * 1000) % 2 ** 32 or 0
         v = bytearray(16 + 64 * 128 + 16 + 4 * 48000)
         struct.pack_into("<4I", v, 0, 0x4b4c554b, 1, kalp, 0)
         for (no, i), d in self.yuva.items():
             struct.pack_into("<f", v, 16 + no * 128 + 4 * i, d)
         if panel:
-            struct.pack_into("<IIfI", v, 16 + 64 * 128, kalp, len(panel), 1, 48000)
+            struct.pack_into("<IIfI", v, 16 + 64 * 128, 7, len(panel), 1, 48000)
             struct.pack_into(f"<{len(panel)}f", v, 16 + 64 * 128 + 16, *panel)
         yol = self.k / "alan.bin"
         with open(yol, "r+b" if yol.exists() else "wb") as f:  # aynı dosya: eklenti eşlemeyi açık tutar
@@ -73,8 +74,7 @@ class Vst(unittest.TestCase):
 
     def ac(self, no, hiz=48000, kanal=2, ilk_asama=0):
         self.kanal = kanal
-        self.kalp = getattr(self, "kalp", 0) + 1
-        self.alan(self.kalp)  # yön bilgisi eklenti açılırken okunur
+        self.alan(self.acik)  # yön bilgisi eklenti açılırken okunur
         e = self.kit.VSTPluginMain(self._b)
         d = lambda op, deger=0, f=0.0: e.contents.dagit(e, op, 0, deger, None, f)
         self.assertEqual((e.contents.sihir, e.contents.giris, e.contents.cikis), (0x56737450, 2, 2))
@@ -98,16 +98,21 @@ class Vst(unittest.TestCase):
         return cik
 
     def canlandir(self, e):
-        """İlk blok kalbi görür, sonraki artışta eklenti etkinleşir."""
-        self.isle(e, [0.0] * BLOK)
-        self.kalp += 1
-        self.alan(self.kalp)
+        """20 ms'lik yumuşak açılışı geçirir."""
+        self.alan(1)
+        self.isle(e, [0.0] * 960)
+
+    def test_ses_baslar_baslamaz_islenir(self):
+        self.yuva = {(0, SINIRLA): .4}
+        x = ton(300, 4800, g=.9)
+        self.assertLess(max(self.isle(self.ac(0), x, x)[0]), .45)
 
     def test_kulak_kapaliyken_ses_aynen_gecer(self):
         self.yuva = {(0, EQ): 1, (0, BANT + 5): 12, (0, BAS): 1}
+        self.acik = 0
         e = self.ac(0)
         x = array.array("f", gurultu(4800)).tolist()
-        self.assertEqual(self.isle(e, x, x), (x, x))  # kalp hiç artmadı
+        self.assertEqual(self.isle(e, x, x), (x, x))
         self.canlandir(e)
         self.assertNotEqual(self.isle(e, x, x)[0], x)
         time.sleep(5.2)
@@ -162,7 +167,7 @@ class Vst(unittest.TestCase):
         e = self.ac(3, kanal=1)
         self.canlandir(e)
         self.assertLess(guc(self.isle(e, [0.0] * 9600)[0]), 1e-4)
-        self.alan(self.kalp + 1, ton(500, 9600))
+        self.alan(1, ton(500, 9600))
         self.assertGreater(guc(self.isle(e, [0.0] * 9600)[0]), .1)
 
     def test_gurultu_engelleme_her_hizda(self):

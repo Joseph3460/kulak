@@ -105,11 +105,13 @@ class Baglanti(unittest.TestCase):
     def test_kapaninca_eklenti_devre_disi_kalir(self):
         self.eq.ayarla(K1, EkAyar(True))
         self.eq.denkle(durum(K1))
-        kalp = self.b.kalp()
+        self.assertGreater(self.b.kalp(), 0)
         self.b.kapat()
         self.b.kapat()
+        alan = self.b.eklenti.with_name("alan.bin").read_bytes()
+        self.assertEqual(alan[8:12], bytes(4))
         self.b = self.kur()
-        self.assertGreater(self.b.kalp(), kalp)
+        self.assertGreater(self.b.kalp(), 0)
         self.assertEqual(set(self.b.alan_yuvalari()), {0.0})
 
     def test_sorunlar(self):
@@ -155,18 +157,15 @@ class EklentiyleBirlikte(Baglanti):
         self.kanal = 2
         self._b = DAGIT(lambda e, op, i, *_: int(i >= self.kanal) if op == 4 else 0)
 
-    alan = lambda self, *_: None
+    alan, acik = lambda self, *_: None, 1
     ac, isle = _Vst.ac, _Vst.isle
 
     def test_ekolayzer_ve_panel_uctan_uca(self):
-        import time
         self.eq.ayarla(K1, EkAyar(True, "Özel", [0] * 5 + [-12] + [0] * 4))
         self.ge.ayarla(M1, GurultuAyar(panel=True))
         for f in (self.eq, self.ge):
             f.denkle(durum(K1, M1))
         e, m = self.ac(self.b.yuva(K1)), self.ac(self.b.yuva(M1), 16000, 1)
-        self.isle(e, ton(1000, 480)), self.isle(m, [0.0] * 480)
-        time.sleep(1.3)  # kalp atışı
         x = ton(1000, 24000)
         self.assertAlmostEqual(guc(self.isle(e, x, x)[0][9600:]) / guc(x), 10 ** (-12 / 20), delta=.02)
         self.isle(m, [0.0] * 960)

@@ -8,7 +8,8 @@ enum { Y_EQ, Y_ON, Y_BANT, Y_DENGELE = Y_BANT + 10, Y_SINIRLA, Y_BAS, Y_CROSSFEE
 
 typedef struct {
     uint32_t imza, surum;
-    _Atomic uint32_t kalp; /* Kulak açıkken artar; durursa eklenti sesi olduğu gibi geçirir */
+    _Atomic uint32_t kalp; /* Kulak'ın son yazdığı an (açılıştan beri ms, alt 32 bit). Kapalıysa 0.
+                               * 5 saniye eskirse eklenti sesi olduğu gibi geçirir. */
     uint32_t bos;
     float yuva[YUVA_SAYISI][YUVA_BOYU];
     /* ardından ses paneli gelir (eklenti.c içindeki Panel) */

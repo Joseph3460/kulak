@@ -104,7 +104,6 @@ typedef struct {
     Barindiran b;
     float hiz, yuva_no, ilk_asama;
     const Alan *alan; size_t alan_boyu;
-    uint32_t kalp; int64_t kalp_an;
     float karisim;                      /* 0 ham, 1 işlenmiş */
     float eski[YUVA_BOYU];
     Suzgec bant[2][10];
@@ -200,9 +199,7 @@ static void hazirla(Eklenti *k)
     int no = (int)k->yuva_no;
     if (!k->alan || no < 0 || no >= YUVA_SAYISI || k->hiz < 8000 || k->hiz > 400000) return;
     k->stereo = k->b(&k->e, BARINDIRAN_PIN, 1, 0, NULL, 0) == 0;
-    k->karisim = 0;
-    k->kalp = k->alan->kalp;
-    k->kalp_an = 0;
+    k->karisim = -1; /* ilk blokta belirlenir */
     k->eq_acik = k->efekt_acik = k->ses_acik = k->rnn_acik = k->yanki_acik = 0;
     memset(k->eski, 0x7f, sizeof k->eski);
     if (k->alan->yuva[no][Y_GIRIS] < 0.5f) {
@@ -386,14 +383,16 @@ static void vst_isle(Etki *e, float **g, float **c, int32_t toplam)
         return;
     }
     int64_t an = simdi_ms();
-    if (k->alan->kalp != k->kalp) { k->kalp = k->alan->kalp; k->kalp_an = an; }
+    uint32_t kalp = k->alan->kalp;
     int devrede = 1, no = (int)k->yuva_no;
     if (k->kulaklik && k->ilk_asama < 0.5f) son_asama[no] = an;
     else if (k->kulaklik) devrede = an - son_asama[no] > 200 || !son_asama[no];
     float y[YUVA_BOYU];
     memcpy(y, k->alan->yuva[(int)k->yuva_no], sizeof y);
     for (int i = 0; i < YUVA_BOYU; i++) if (!isfinite(y[i])) y[i] = 0;
-    int istek = devrede && k->kalp && k->kalp_an && an - k->kalp_an < 5000 && acik_mi(y, k->mikrofon != NULL);
+    int istek = devrede && kalp && abs((int32_t)((uint32_t)an - kalp)) < 5000 && acik_mi(y, k->mikrofon != NULL);
+    /* Yeni başlayan ses baştan filtreli çalar. İlk aşama, son aşamanın çalıştığını görebilsin diye yumuşak açılır. */
+    if (k->karisim < 0) k->karisim = istek && k->ilk_asama < 0.5f;
     for (int32_t bas = 0; bas < toplam; bas += EN_COK) {
         unsigned n = (unsigned)(toplam - bas < EN_COK ? toplam - bas : EN_COK);
         float *cik[2] = { c[0] + bas, c[1] + bas };

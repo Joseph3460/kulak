@@ -63,7 +63,7 @@ Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).
 - Aynı fiziksel aygıtın çıkışı ve mikrofonu, Windows'un kap kimliğiyle (ContainerId) eşlenir.
 - Filtreler Equalizer APO'nun içinde, kendi VST2 eklentimizle çalışır (`windows/vst/kulak_vst.c`). Efekt kodu Linux'takiyle aynıdır (`eklenti.c` içine gömülür); gürültü engelleme rnnoise, yankı engelleme SpeexDSP iledir.
 - `windows_filtre.py` her cihaza bir yuva verir ve ayarları paylaşılan `alan.bin` dosyasına yazar. Eklenti canlı okur, böylece ayar değişince ses kesilmez. Düzen `alan.h` ile aynı olmalıdır.
-- Kulak saniyede bir kalp atışı yazar. 5 saniye durursa eklenti sesi olduğu gibi geçirir; Kulak çökünce robot sesi kalmaz.
+- Kulak saniyede bir o anki saati yazar. 5 saniye yazmazsa eklenti sesi olduğu gibi geçirir; Kulak çökünce robot sesi kalmaz.
 - `windows/deneme/` yalnızca GitHub'daki deneme makinesi içindir. `tests/test_apo.py` orada gerçek Equalizer APO ile ölçer.
 - Test sesi, mikrofon denemesi ve dinleme `qt_ses.py` içindedir (Qt Multimedia).
 

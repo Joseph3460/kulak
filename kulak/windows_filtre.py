@@ -12,6 +12,7 @@ import os
 import re
 import shutil
 import struct
+import sys
 import threading
 import time
 from pathlib import Path
@@ -38,6 +39,18 @@ _KAYIT = re.compile(r'Device: (\{[0-9a-f-]{36}\})\nStage: pre-mix\nVSTPlugin: Li
 # Son aşamayı çalıştırmayan ses kartları için ilk aşamaya da konur; ikisi varsa eklenti yalnızca sonda işler
 _BOLUM = ("Stage: pre-mix post-mix capture\nDevice: {g}\nStage: pre-mix\n"
           'VSTPlugin: Library "{yol}" Yuva {n} Asama 1\nStage: post-mix capture\nVSTPlugin: Library "{yol}" Yuva {n}\n')
+
+
+def _simdi():
+    """Eklentinin de okuduğu saat: bilgisayar açıldığından beri geçen ms."""
+    if sys.platform == "win32":
+        import ctypes
+        sayac = ctypes.windll.kernel32.GetTickCount64
+        sayac.restype = ctypes.c_ulonglong
+        ms = sayac()
+    else:
+        ms = int(time.monotonic() * 1000)
+    return ms % 2 ** 32 or 1
 
 
 def _guid(cihaz):
@@ -135,9 +148,8 @@ class Baglanti:
             if os.fstat(f.fileno()).st_size != boy:
                 f.truncate(boy)
             m = mmap.mmap(f.fileno(), boy)
-        kalp = _BASLIK.unpack_from(m)[2]
         m[_BASLIK.size:_PANEL_YERI] = bytes(_PANEL_YERI - _BASLIK.size)
-        _BASLIK.pack_into(m, 0, _IMZA, _SURUM, (kalp + 1) % 2 ** 32 or 1, 0)
+        _BASLIK.pack_into(m, 0, _IMZA, _SURUM, _simdi(), 0)
         self.panel = Panel(alan=m, bas=_PANEL_YERI)
         self._m = m
         self._dur.clear()
@@ -150,7 +162,7 @@ class Baglanti:
     def _at(self):
         """Kulak'ın açık olduğunu bildirir. Durunca eklenti sesi olduğu gibi geçirir."""
         while not self._dur.wait(1):
-            struct.pack_into("<I", self._m, 8, (self.kalp() + 1) % 2 ** 32 or 1)
+            struct.pack_into("<I", self._m, 8, _simdi())
 
     def sorun(self, cihaz):
         return KUR if self.apo.ayar_klasoru is None else self.apo.durum(cihaz)
@@ -230,6 +242,7 @@ class Baglanti:
             self._is = None
         if self._m:
             self._m[_BASLIK.size:_PANEL_YERI] = bytes(_PANEL_YERI - _BASLIK.size)
+            struct.pack_into("<I", self._m, 8, 0)
             self.panel.dur()
             self._m.close()
             self._m = self.panel = None
