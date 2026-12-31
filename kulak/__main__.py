@@ -9,16 +9,17 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from .arayuz import Pencere
 from .baslangic import menuye_ekle
-from .kisayol import Kisayol
+from .sistem import WINDOWS, Kisayol
 from .tepsi import Tepsi
 
 
 def main():
     secenek = argparse.ArgumentParser(prog="kulak", description="Kulaklık ve mikrofon yönetimi")
     secenek.add_argument("--gizli", action="store_true", help="pencereyi açmadan tepside başlat")
-    secenek.add_argument("--menuye-ekle", action="store_true", help="uygulama menüsüne ekle ve çık")
+    if not WINDOWS:
+        secenek.add_argument("--menuye-ekle", action="store_true", help="uygulama menüsüne ekle ve çık")
     args = secenek.parse_args()
-    if args.menuye_ekle:
+    if not WINDOWS and args.menuye_ekle:
         menuye_ekle()
         print("Kulak uygulama menüsüne eklendi.")
         return 0
@@ -31,12 +32,14 @@ def main():
     uyg.setQuitOnLastWindowClosed(False)
 
     # Tek kopya: iki Kulak aynı kulaklığa ekolayzeri iki kez uygulardı
-    klasor = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation) or QDir.tempPath()
+    klasor = "" if WINDOWS else QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation) or QDir.tempPath()
+    # Windows'ta yerel soket dosya değil, yalnızca addır
+    soket = f"kulak-{kimlik}-{os.environ.get('USERNAME', '')}" if WINDOWS else f"{klasor}/{kimlik}.sock"
     kilit = QLockFile(f"{klasor}/{kimlik}.lock")
     kilit.setStaleLockTime(0)
     if not kilit.tryLock(100):
         s = QLocalSocket()
-        s.connectToServer(f"{klasor}/{kimlik}.sock")
+        s.connectToServer(soket)
         if not s.waitForConnected(1000):
             QMessageBox.information(None, "Kulak", "Kulak zaten açık. Açık olan pencereyi kullan.")
         return 0
@@ -44,11 +47,11 @@ def main():
     pencere = Pencere()
     pencere.kapandi.connect(uyg.quit)
 
-    QLocalServer.removeServer(f"{klasor}/{kimlik}.sock")  # çökmeden kalan eski soket
+    QLocalServer.removeServer(soket)  # çökmeden kalan eski soket
     sunucu = QLocalServer()
     sunucu.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
     sunucu.newConnection.connect(lambda: (sunucu.nextPendingConnection().close(), pencere.one_getir()))
-    sunucu.listen(f"{klasor}/{kimlik}.sock")
+    sunucu.listen(soket)
 
     kisayol = Kisayol(kimlik)
     kisayol.kaydol()
@@ -73,4 +76,5 @@ def main():
     return sonuc
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

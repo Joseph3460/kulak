@@ -6,12 +6,12 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PySide6.QtCore import QProcess, QRectF, QSize, QStandardPaths, Qt, QTimer, Signal
+from PySide6.QtCore import QFileInfo, QProcess, QRectF, QSize, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileIconProvider, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
-from . import denetim, efektler, eklenti, gurultu, profiller, tema
+from . import denetim, efektler, eklenti, gurultu, profiller, sistem, tema
 from .acilir import EfektPenceresi, PanelPenceresi
 from .ayarlar import Ayarlar
 from .cozumleyici import Cihaz, Durum, Tur, Uygulama
@@ -19,7 +19,7 @@ from .ekolayzer import BANTLAR, HAZIR, OZEL, SINIR, EkAyar, Ekolayzer
 from .gurultu import SEVIYELER, Gurultu, GurultuAyar
 from .panel import Panel
 from .panel_sesleri import yukle as ses_yukle
-from .parcalar import Anahtar, Kaydirici, emoji_simge, imlecle, koyu_mu, sonuk
+from .parcalar import Anahtar, Kaydirici, emoji_simge, imlecle, koyu_mu, sonuk, tema_simgesi
 from .pil import pil_bul, piller
 from .ses_degistirici import KENDI, SESLER
 from .sohbet import SohbetDengesi
@@ -32,6 +32,8 @@ SIMGE = {
     Tur.DIGER_CIKIS: "audio-card", Tur.KULAKLIK_MIKROFONU: "audio-headset",
     Tur.DAHILI_MIKROFON: "audio-input-microphone", Tur.HARICI_MIKROFON: "audio-input-microphone",
 }
+YEDEK_SIMGE = {Tur.KULAKLIK: "🎧", Tur.HOPARLOR: "🔊", Tur.EKRAN: "🖥️", Tur.DIGER_CIKIS: "🔈",
+               Tur.KULAKLIK_MIKROFONU: "🎧", Tur.DAHILI_MIKROFON: "🎤", Tur.HARICI_MIKROFON: "🎤"}
 
 
 class SeviyeCubugu(QWidget):
@@ -302,7 +304,7 @@ class Kart(QFrame):
         ust = QHBoxLayout()
         ust.setSpacing(12)
         simge = QLabel()
-        simge.setPixmap(QIcon.fromTheme(SIMGE[c.tur]).pixmap(32, 32))
+        simge.setPixmap(tema_simgesi(SIMGE[c.tur], YEDEK_SIMGE[c.tur]).pixmap(32, 32))
         ust.addWidget(simge)
         adlar = QVBoxLayout()
         adlar.setSpacing(1)
@@ -331,7 +333,7 @@ class Kart(QFrame):
         self.sustur.setCheckable(True)
         self.sustur.setObjectName("sustur")
         self.sustur.clicked.connect(self._sustur)
-        self.ses = Kaydirici(0, denetim.CIKIS_EN_COK if c.cikis else denetim.MIKROFON_EN_COK, "Ses düzeyi")
+        self.ses = Kaydirici(0, denetim.CIKIS_EN_COK if c.cikis else sistem.MIKROFON_EN_COK, "Ses düzeyi")
         self.ses.valueChanged.connect(self._ses_degisti)
         self.yuzde = QLabel()
         self.yuzde.setMinimumWidth(self.fontMetrics().horizontalAdvance("%100 "))
@@ -354,11 +356,11 @@ class Kart(QFrame):
         d.addLayout(izgara)
 
         self.eq = None
-        if c.cikis and c.kanal_sayisi == 2:
+        if sistem.FILTRE and c.cikis and c.kanal_sayisi == 2:
             self.eq = EkolayzerPaneli(eq_ayar or EkAyar(), eq_genis)
             d.addWidget(self.eq)
         self.gurultu = None
-        if not c.cikis:
+        if sistem.FILTRE and not c.cikis:
             self.gurultu = GurultuPaneli(ge_ayar or GurultuAyar())
             d.addWidget(self.gurultu)
 
@@ -459,11 +461,19 @@ class Kart(QFrame):
 
 def _sustur_dugmesi_goster(dugme, cikis, sessiz):
     on = "audio-volume" if cikis else "microphone-sensitivity"
-    dugme.setIcon(QIcon.fromTheme(f"{on}-{'muted' if sessiz else 'high'}"))
+    yedek = ("🔇" if sessiz else "🔊") if cikis else ("🚫" if sessiz else "🎤")
+    dugme.setIcon(tema_simgesi(f"{on}-{'muted' if sessiz else 'high'}", yedek))
     dugme.setChecked(sessiz)
     ipucu = "Sesi aç" if sessiz else "Sesi kapat"
     dugme.setToolTip(ipucu)
     dugme.setAccessibleName(ipucu)
+
+
+def _uygulama_simgesi(simge):
+    if sistem.WINDOWS:  # simge programın dosya yoludur, içindeki simge kullanılır
+        s = QFileIconProvider().icon(QFileInfo(simge))
+        return emoji_simge("🎵") if s.isNull() else s
+    return QIcon.fromTheme(simge, QIcon.fromTheme("applications-multimedia"))
 
 
 class UygulamaSatiri(QWidget):
@@ -484,8 +494,7 @@ class UygulamaSatiri(QWidget):
         d.setVerticalSpacing(6)
         d.setColumnStretch(2, 1)
         simge = QLabel()
-        yedek = QIcon.fromTheme("applications-multimedia")
-        simge.setPixmap(QIcon.fromTheme(u.simge, yedek).pixmap(28, 28))
+        simge.setPixmap(_uygulama_simgesi(u.simge).pixmap(28, 28))
         d.addWidget(simge, 0, 0, 2, 1, Qt.AlignmentFlag.AlignVCenter)
         self.ad = QLabel(u.etiket)
         self.ad.setTextFormat(Qt.TextFormat.PlainText)
@@ -550,7 +559,7 @@ class UygulamaSatiri(QWidget):
             for etiket, ad in secenekler:
                 self.hedef.addItem(etiket, ad)
         self.hedef.setCurrentIndex(self.hedef.findData(u.hedef))
-        self.hedef.setVisible(len(secenekler) > 1)
+        self.hedef.setVisible(sistem.UYGULAMA_TASIMA and len(secenekler) > 1)
         if not self.ses.isSliderDown() and not self._kilit.isActive():
             self._yukleniyor = True
             self.ses.setValue(u.ses)
@@ -610,7 +619,7 @@ class Pencere(QWidget):
     gizlendi = Signal()
     kapandi = Signal()
 
-    def __init__(self, durum_al=denetim.durum_al, uygula=denetim.uygula, izle=True,
+    def __init__(self, durum_al=sistem.durum_al, uygula=sistem.uygula, izle=True,
                  eq_baslat=None, ayarlar=None):
         super().__init__()
         self.setWindowTitle("Kulak")
@@ -631,7 +640,7 @@ class Pencere(QWidget):
                 if yonetici is self._ge:
                     a.ses = KENDI  # dünden kalan robot sesiyle görüşmeye girilmesin
                 yonetici.ayarla(cihaz, a)
-        self._ses_sorunu = "" if not izle or eklenti.hazir_mi() else "Efektler hazırlanıyor…"
+        self._ses_sorunu = "" if not izle or not sistem.FILTRE or eklenti.hazir_mi() else "Efektler hazırlanıyor…"
         self._eklenti_bekleniyor = bool(self._ses_sorunu)
         self._profiller = self._ayarlar.profiller()
         self.arka_planda = False  # True ise pencereyi kapatmak yalnızca gizler
@@ -703,7 +712,7 @@ class Pencere(QWidget):
         self.hata_geldi.connect(self._hata_goster)
         self._izleyici = None
         if izle:
-            self._izleyici = denetim.Izleyici(self)
+            self._izleyici = sistem.Izleyici(self)
             self._izleyici.degisti.connect(self.yenile)
             self.yenile()
             self.pil_geldi.connect(self.pilleri_goster)
@@ -712,8 +721,9 @@ class Pencere(QWidget):
             pil_zaman.timeout.connect(self._pil_yenile)
             pil_zaman.start()
             self._pil_yenile()
-            self.ses_hazirlandi.connect(self._ses_durumu)
-            self._isci.submit(self._ses_hazirla)
+            if sistem.FILTRE:
+                self.ses_hazirlandi.connect(self._ses_durumu)
+                self._isci.submit(self._ses_hazirla)
 
     def _temala(self):
         self.setStyleSheet(tema.stil(koyu_mu(QApplication)))
@@ -934,7 +944,8 @@ class Pencere(QWidget):
         return d
 
     def profil_adlari(self):
-        return [*profiller.HAZIR_PROFILLER, *self._profiller]
+        # Hazır profiller yalnızca filtre ayarlarından oluşur
+        return [*(profiller.HAZIR_PROFILLER if sistem.FILTRE else ()), *self._profiller]
 
     def profil_uygula(self, ad):
         p = self._profiller.get(ad) or profiller.hazir_profil(ad, self._durum, self._eq.ayarlar, self._ge.ayarlar)
@@ -1062,7 +1073,7 @@ class Pencere(QWidget):
         self._filtre_denkle()
 
     def _filtre_denkle(self):
-        if self._eklenti_bekleniyor:  # güncelleme sonrası ilk açılış: eklenti derlenmeden süreç başlatma
+        if not sistem.FILTRE or self._eklenti_bekleniyor:  # güncelleme sonrası ilk açılış: eklenti derlenmeden süreç başlatma
             return
         for yonetici, ad in ((self._eq, "Ekolayzer"), (self._ge, "Mikrofon filtresi")):
             for komut in yonetici.denkle(self._durum):
@@ -1147,12 +1158,19 @@ class Pencere(QWidget):
 
     @staticmethod
     def _oldur(s):
+        if hasattr(s, "durdur"):  # Windows'ta süreç değil, Qt ses akışı
+            s.durdur()
+            return
         s.blockSignals(True)
         s.kill()
         s.waitForFinished(500)
         s.deleteLater()
 
     def _test_cal(self, ad, sag):
+        if sistem.WINDOWS:
+            from . import qt_ses
+            qt_ses.cal(self, ad, test_sesi(sag), self._hata_goster)
+            return
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(test_sesi(sag))
         s = self._surec(["paplay", f"--device={ad}", f.name])
@@ -1165,6 +1183,12 @@ class Pencere(QWidget):
             return
         if self._olcum:
             self.kartlar[self._olcum[0]].olc.setChecked(False)
+        if sistem.WINDOWS:
+            from . import qt_ses
+            s = qt_ses.Olcer(self, ad, lambda v: self.kartlar[ad].cubuk.goster(v), self._hata_goster,
+                             lambda: self.kartlar[ad].olc.setChecked(False))
+            self._olcum = (ad, s)
+            return
         s = self._surec(["parec", f"--device={ad}", "--format=s16le", "--rate=16000",
                          "--channels=1", "--latency-msec=40"])
         self._olcum = (ad, s)
@@ -1189,7 +1213,12 @@ class Pencere(QWidget):
             if eski != ad and eski in self.kartlar:
                 self.kartlar[eski].dinle.setChecked(False)
         hedef = self._dinleme_hedefi(ad)
-        if acik and hedef:
+        if acik and hedef and sistem.WINDOWS:
+            from . import qt_ses
+            s = qt_ses.Dinleyici(self, ad, hedef.ad, self._hata_goster,
+                                 lambda: ad in self.kartlar and self.kartlar[ad].dinle.setChecked(False))
+            self._dinleme = (ad, s, hedef.ad)
+        elif acik and hedef:
             s = self._surec(denetim.dinleme_komutu(self.kartlar[ad].c, hedef))
             self._dinleme = (ad, s, hedef.ad)
             s.finished.connect(lambda: ad in self.kartlar and self.kartlar[ad].dinle.setChecked(False))

@@ -1,5 +1,7 @@
 """Pencerelerin ortak kullandığı küçük parçalar."""
 
+import sys
+
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QCheckBox, QComboBox, QLabel, QSizePolicy, QSlider
@@ -82,6 +84,11 @@ class Anahtar(QCheckBox):
         p.drawEllipse(QRectF(yol.right() - 19 if acik else yol.left() + 3, yol.top() + 3, 16, 16))
         p.setPen(QColor(r["metin"]))
         p.drawText(self.rect().adjusted(50, 0, 0, 0), Qt.AlignmentFlag.AlignVCenter, self.text())
+
+
+def tema_simgesi(ad, yedek):
+    """Masaüstü temasının simgesi; tema yoksa (Windows) aynı anlamda bir emoji."""
+    return QIcon.fromTheme(ad) if sys.platform != "win32" and QIcon.hasThemeIcon(ad) else emoji_simge(yedek)
 
 
 def sonuk(metin=""):

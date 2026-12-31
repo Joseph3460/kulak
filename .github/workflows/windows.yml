@@ -1,0 +1,85 @@
+name: Windows
+on:
+  push:
+    branches: [windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: pwsh
+env:
+  PYTHONUTF8: "1"
+jobs:
+  derle:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: windows/gereksinimler.txt
+      - run: pip install -r windows/gereksinimler.txt pyinstaller
+      - run: python windows/ikon.py kulak.ico
+      - name: Derle
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name Kulak --icon kulak.ico
+          --paths . --add-data "kulak/gorsel;kulak/gorsel"
+          --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick
+          windows/baslat.py
+      - run: Get-Item dist/Kulak.exe | Format-List Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kulak-Windows
+          path: dist/Kulak.exe
+          if-no-files-found: error
+
+  dene:
+    needs: derle
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: windows/gereksinimler.txt
+      - run: pip install -r windows/gereksinimler.txt
+      # Sanal ses kartı kurar; bu makinede gerçek ses aygıtı yok
+      - uses: LABSN/sound-ci-helpers@55846af113d30a2e6aa99be178b41a59ea92c759
+      - name: Testler
+        env:
+          KULAK_SES_SART: "1"
+          QT_QPA_PLATFORM: windows
+        run: python -X faulthandler -m unittest -v tests.test_windows
+      - uses: actions/download-artifact@v4
+        if: always()
+        with:
+          name: Kulak-Windows
+      - name: Programı aç
+        if: always()
+        run: |
+          $p = Start-Process .\Kulak.exe -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { throw "Kulak kapandı, kod: $($p.ExitCode)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+          $b.Save("$pwd\ekran.png")
+          $i = Start-Process .\Kulak.exe -PassThru
+          if (-not $i.WaitForExit(20000)) { throw "İkinci kopya açık kaldı" }
+          if ($p.HasExited) { throw "İlk kopya kapandı" }
+          Get-Process Kulak | Format-Table Id, WorkingSet64, CPU
+          Stop-Process -Name Kulak
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekran
+          path: ekran.png

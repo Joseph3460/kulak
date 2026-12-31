@@ -4,14 +4,14 @@ from PySide6.QtCore import QObject
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-from . import baslangic, tema
-from .kisayol import ekranda_goster
+from . import sistem, tema
+from .sistem import ekranda_goster
 
 
 class Tepsi(QObject):
     def __init__(self, pencere, kisayol):
         super().__init__(pencere)
-        self.p = pencere
+        self.p, self.kisayol = pencere, kisayol
         self.simge = QSystemTrayIcon(self)
         self.menu = QMenu()
         ac = self.menu.addAction("Kulak'ı göster")
@@ -31,7 +31,7 @@ class Tepsi(QObject):
         self.menu.addSeparator()
         self.baslangic = self.menu.addAction("Oturum açılınca başlat")
         self.baslangic.setCheckable(True)
-        self.baslangic.setChecked(baslangic.acik_mi())
+        self.baslangic.setChecked(sistem.acik_mi())
         self.baslangic.triggered.connect(self._baslangic)
         self.menu.addAction("Kulak'ı kapat").triggered.connect(pencere.cik)
         self.simge.setContextMenu(self.menu)
@@ -83,14 +83,16 @@ class Tepsi(QObject):
 
     def _baslangic(self, acik):
         try:
-            baslangic.ayarla(acik)
+            sistem.ayarla(acik)
         except OSError as e:
-            self.baslangic.setChecked(baslangic.acik_mi())
+            self.baslangic.setChecked(sistem.acik_mi())
             self.simge.showMessage("Kulak", f"Başlangıç ayarı kaydedilemedi: {e.strerror}")
 
     def _gizlendi(self):
         if self.p.ayar_bayragi("tepsi_bildirildi"):
             return
         self.simge.showMessage("Kulak arka planda çalışıyor",
-                               "Ekolayzer ve gürültü engelleme sürüyor. Tamamen kapatmak için tepsi simgesine sağ tıkla.",
+                               ("Ekolayzer ve gürültü engelleme sürüyor. " if sistem.FILTRE else
+                                f"{self.kisayol.tus} ile mikrofonu susturabilirsin. " if self.kisayol.tus else "")
+                               + "Tamamen kapatmak için tepsi simgesine sağ tıkla.",
                                tema.uygulama_simgesi())

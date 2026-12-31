@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from .ses_degistirici import KENDI
 
 
 def varsayilan_yol():
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / "Kulak" / "ayarlar.json"
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kulak" / "ayarlar.json"
 
 
@@ -42,7 +45,7 @@ class Ayarlar:
     def __init__(self, yol=None):
         self.yol = Path(yol or varsayilan_yol())
         try:
-            self._veri = json.loads(self.yol.read_text())
+            self._veri = json.loads(self.yol.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             self._veri = {}
         if not isinstance(self._veri, dict):
@@ -77,5 +80,5 @@ class Ayarlar:
             self._veri[bolum] = {ad: asdict(a) for ad, a in icerik.items()}
         self.yol.parent.mkdir(parents=True, exist_ok=True)
         gecici = self.yol.with_suffix(".tmp")
-        gecici.write_text(json.dumps(self._veri, ensure_ascii=False, indent=2))
+        gecici.write_text(json.dumps(self._veri, ensure_ascii=False, indent=2), encoding="utf-8")
         gecici.replace(self.yol)  # yarım yazılmış dosya kalmasın
