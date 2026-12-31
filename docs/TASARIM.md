@@ -55,3 +55,11 @@ Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).
 - `pactl`in kendi istemci olayları yenilemeyi sonsuz döngüye sokmamalı.
 - Tek kanallı cihazda denge yoktur.
 - Kullanıcının KDE'de verdiği özel cihaz adı korunur.
+
+## Windows sürümü
+
+- `sistem.py` işletim sistemine göre katmanı seçer. Arayüz iki sistemde de aynı komut listelerini üretir (`set-sink-volume` gibi); `windows_ses.py` onları Core Audio çağrılarına çevirir.
+- `windows_model.py` cihaz türü ve eşleme kararlarını verir. Windows'a bağlı değildir, testleri her sistemde çalışır.
+- Aynı fiziksel aygıtın çıkışı ve mikrofonu, Windows'un kap kimliğiyle (ContainerId) eşlenir.
+- `sistem.FILTRE` kapalıyken PipeWire isteyen bölümler hiç kurulmaz.
+- Test sesi, mikrofon denemesi ve dinleme `qt_ses.py` içindedir (Qt Multimedia).

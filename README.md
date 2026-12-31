@@ -65,6 +65,10 @@ PipeWire kullanan bir Linux gerekir. CachyOS (Arch tabanlı) ve KDE Plasma 6 üz
 
 İlk açılışta ses efektleri bilgisayarında derlenir; bu birkaç saniye sürebilir.
 
+## Windows
+
+Windows 10 ve 11 için temel sürüm vardır: cihazlar, uygulama sesleri, oyun/sohbet dengesi, tepsi ve kısayol. Ekolayzer, efektler ve ses paneli şimdilik yalnızca Linux'tadır. Ayrıntılar: [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ## Bilmen gerekenler
 
 - Ekolayzer, efektler ve gürültü engelleme yalnızca Kulak açıkken çalışır. Pencereyi kapatınca tepside sürer.

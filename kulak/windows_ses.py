@@ -19,7 +19,7 @@ from pycaw.api.policyconfig import IPolicyConfig
 from pycaw.constants import CLSID_CPolicyConfigClient, CLSID_MMDeviceEnumerator
 
 from .denetim import SesHatasi
-from .windows_model import HamCihaz, HamOturum, durum_kur
+from .windows_model import HamCihaz, HamOturum, durum_kur, kanal_degerleri
 
 CIKIS, GIRIS = 0, 1  # EDataFlow
 _AKTIF = 1
@@ -103,7 +103,7 @@ class _Ses:
     def _cihaz(self, aygit, yon, varsayilan):
         depo = aygit.OpenPropertyStore(0)
         s = self._ac(aygit, IAudioEndpointVolume)
-        if s.GetChannelCount() == 2:
+        if s.GetChannelCount() >= 2:
             sesler = [round(s.GetChannelVolumeLevelScalar(i) * 100) for i in (0, 1)]
         else:
             sesler = [round(s.GetMasterVolumeLevelScalar() * 100)]
@@ -163,9 +163,9 @@ class _Ses:
         s = self._ac(self.sayac.GetDevice(hedef), IAudioEndpointVolume)
         if tur.endswith("-mute"):
             s.SetMute(int(degerler[0]), None)
-        elif len(degerler) == 2:
-            for kanal, d in enumerate(degerler):
-                s.SetChannelVolumeLevelScalar(kanal, _oran(d), None)
+        elif (n := s.GetChannelCount()) >= 2:
+            for kanal, d in enumerate(kanal_degerleri(n, [_oran(d) for d in degerler])):
+                s.SetChannelVolumeLevelScalar(kanal, d, None)
         else:
             s.SetMasterVolumeLevelScalar(_oran(degerler[0]), None)
 

@@ -16,7 +16,7 @@ from kulak import sistem
 from kulak.arayuz import Pencere
 from kulak.ayarlar import Ayarlar
 from kulak.cozumleyici import Tur
-from kulak.windows_model import HamCihaz, HamOturum, durum_kur
+from kulak.windows_model import HamCihaz, HamOturum, durum_kur, kanal_degerleri
 
 uyg = QApplication.instance() or QApplication([])
 WIN = sys.platform == "win32"
@@ -89,6 +89,14 @@ class Model(unittest.TestCase):
         self.assertEqual((c.ses, c.denge, c.kanal_sayisi), (80, -50, 2))
         c = durum_kur([ham("x", "A", 1, "USB", sesler=(80,))], []).cikislar[0]
         self.assertEqual((c.ses, c.denge, c.kanal_sayisi), (80, None, 1))
+
+    def test_cok_kanalli_cihazda_denge(self):
+        self.assertEqual(kanal_degerleri(1, [70]), [70])
+        self.assertEqual(kanal_degerleri(2, [70]), [70, 70])
+        self.assertEqual(kanal_degerleri(2, [70, 30]), [70, 30])
+        self.assertEqual(kanal_degerleri(4, [70, 30]), [70, 30, 70, 30])
+        # 7.1: ön sol, ön sağ, orta, bas, arka sol, arka sağ, yan sol, yan sağ
+        self.assertEqual(kanal_degerleri(8, [70, 30]), [70, 30, 70, 70, 70, 30, 70, 30])
 
     def test_uygulama_oturumlari_birlesir(self):
         d = durum_kur([HOPARLOR, DIZI], [oturum(1, r"C:\D\Discord.exe", ad="Discord", ses=40, sessiz=True),
@@ -215,10 +223,12 @@ class GercekWindows(unittest.TestCase):
         from kulak import qt_ses
         from kulak.sinama import test_sesi
         w, d = self.durum()
-        c = next((x for x in d.cikislar if "CABLE Input" in x.etiket), None)
+        c = next((x for x in d.cikislar if x.etiket.startswith("Speakers (VB-Audio")), None)
         g = next((x for x in d.girisler if "CABLE Output" in x.etiket), None)
         if not (c and g):
+            self.assertFalse(os.environ.get("KULAK_SES_SART"), "Sanal kablo bulunamadı")
             self.skipTest("Sanal kablo yok")
+        self.assertEqual(c.kanal_sayisi, 2)
         w.uygula(["set-sink-volume", c.ad, "100%", "100%"])
         w.uygula(["set-source-volume", g.ad, "100%", "100%"])
         seviyeler, hatalar = [], []

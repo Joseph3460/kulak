@@ -81,6 +81,13 @@ def _cihaz(h, kulaklik_kaplari):
                  denge=_denge(h.sesler), kanal_sayisi=len(h.sesler), sessiz=h.sessiz, varsayilan=h.varsayilan)
 
 
+def kanal_degerleri(n, degerler):
+    """Tek ses ya da (sol, sağ) çiftini cihazın bütün kanallarına dağıtır."""
+    sol, sag = degerler[0], degerler[-1]
+    # 5.1 ve 7.1'de üçüncü ve dördüncü kanal orta ve bastır, dengeye katılmaz
+    return [max(sol, sag) if n >= 6 and i in (2, 3) else (sol, sag)[i % 2] for i in range(n)]
+
+
 def _uygulamalar(oturumlar):
     sonuc = {}
     for o in oturumlar:
