@@ -21,7 +21,7 @@ Olmayan özellikler pencerede görünmez.
 
 ## Kullanım
 
-1. `Kulak.exe` dosyasını kalıcı bir klasöre koy ve çift tıkla. Kurulum yoktur.
+1. [Releases](https://github.com/Joseph3460/kulak/releases) sayfasından `Kulak.exe` dosyasını indir, kalıcı bir klasöre koy ve çift tıkla. Kurulum yoktur.
 2. Windows "Bilgisayarınız korundu" derse bunun nedeni dosyanın imzasız olmasıdır. **Ek bilgi > Yine de çalıştır** ile açılır.
 3. Mikrofon denemesi açılmazsa: Ayarlar > Gizlilik ve güvenlik > Mikrofon > **Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin**.
 
@@ -31,7 +31,7 @@ Ayarlar `%APPDATA%\Kulak\ayarlar.json` içindedir.
 
 ## Derleme
 
-`windows` dalına gönderilen her değişiklikte GitHub Actions derler ve sanal ses kartlı bir Windows'ta dener. Sonuç, Actions sayfasındaki çalışmanın altında `Kulak-Windows` adıyla bulunur.
+`main` ya da `windows` dalına gönderilen her değişiklikte GitHub Actions derler ve sanal ses kartlı bir Windows'ta dener. Sonuç, Actions sayfasındaki çalışmanın altında `Kulak-Windows` adıyla bulunur.
 
 Windows'ta elle derlemek için (Python 3.13):
 
