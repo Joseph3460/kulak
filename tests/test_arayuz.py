@@ -2,11 +2,13 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
+from kulak.acilir import PanelPenceresi
 from kulak.arayuz import Kablo, Pencere
 from kulak.ayarlar import Ayarlar
 from kulak.cozumleyici import coz
@@ -223,6 +225,15 @@ class Arayuz(unittest.TestCase):
         self.p.cik()
         self.assertFalse(yol.exists())
 
+    def test_ses_bul_dugmesi_freesound_acar(self):
+        w = PanelPenceresi(self.p, "mik1")
+        self.addCleanup(w.close)
+        with mock.patch("kulak.acilir.QDesktopServices.openUrl") as ac:
+            w.bul.click()
+        adres = ac.call_args.args[0]
+        self.assertEqual((adres.scheme(), adres.host()), ("https", "freesound.org"))
+        self.assertIn("Creative+Commons+0", adres.toString())
+
     def test_sohbet_dengesi(self):
         satir = self.uygulamali(akis(3, "Oyun", 5, ses=(80, 80)), akis(4, "Discord", 5, ses=(60, 60)))
         self.p.denge_kaydir.setValue(50)
@@ -234,6 +245,16 @@ class Arayuz(unittest.TestCase):
         self.assertEqual(Ayarlar(Path(self.k.name) / "a.json").sohbet(), {"Oyun": True})
         self.p.denge_kaydir.setValue(4)  # ortaya yakınken ortaya oturur
         self.assertEqual(self.p.denge_kaydir.value(), 0)
+
+    def test_sohbet_surgusunun_tutamagi_gorunur(self):
+        self.uygulamali(akis(3, "Oyun", 5))
+        self.p.show()
+        bekle(50)
+        s = self.p.denge_kaydir
+        r = s.grab().toImage()
+        orta = r.pixelColor(r.width() // 2, r.height() // 2)
+        kenar = r.pixelColor(r.width() // 4, r.height() // 2)
+        self.assertNotEqual(orta, kenar)
 
     def test_cikista_sohbet_dengesi_geri_alinir(self):
         self.uygulamali(akis(3, "Oyun", 5, ses=(80, 80)))

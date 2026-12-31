@@ -567,6 +567,7 @@ class UygulamaPaneli(QWidget):
     def __init__(self, baslik, bos_yazi, renk):
         super().__init__()
         self.satirlar: dict[str, UygulamaSatiri] = {}
+        self.setProperty("renk", renk)
         self._d = QVBoxLayout(self)
         self._d.setContentsMargins(0, 0, 0, 0)
         self._d.setSpacing(4)

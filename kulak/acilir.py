@@ -1,6 +1,7 @@
 """Açılır pencereler: seyrek değiştirilen efektler ve ses paneli."""
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSize, Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QMessageBox, QPushButton,
                                QToolButton, QVBoxLayout, QWidget)
 
@@ -85,6 +86,10 @@ class EfektPenceresi(_Acilir):
         self.degisti.emit({ad: [a.isChecked(), k.value() if k else 50] for ad, (a, k) in self.satirlar.items()})
 
 
+# Yalnızca CC0 (serbestçe kullanılabilen) sesler, en çok indirilenler önce
+SES_SITESI = QUrl("https://freesound.org/search/?q=&f=license%3A%22Creative+Commons+0%22&s=Downloads+%28most+first%29")
+
+
 class PanelPenceresi(_Acilir):
     calindi = Signal(str, int, bool)  # ses adı, güç, bana da çal
     durduruldu = Signal()
@@ -123,6 +128,15 @@ class PanelPenceresi(_Acilir):
             satir.addWidget(w)
         satir.addStretch()
         self.d.addLayout(satir)
+
+        self.bul = QPushButton("Freesound'da ses bul")
+        self.bul.setProperty("vurgulu", True)
+        self.bul.setIcon(emoji_simge("🔎"))
+        self.bul.setToolTip("Tarayıcıda freesound.org'u açar")
+        self.bul.clicked.connect(self._site_ac)
+        self.d.addWidget(self.bul, 0, Qt.AlignmentFlag.AlignLeft)
+        self.d.addWidget(sonuk("Beğendiğin sesi siteden indir, sonra “Ses ekle…” ile seç. "
+                               "İndirmek için siteye ücretsiz üye olman gerekir."))
         self._sorun = bool(sorun)
         self._doldur()
 
@@ -157,6 +171,10 @@ class PanelPenceresi(_Acilir):
                 == QMessageBox.StandardButton.Yes:
             panel_sesleri.sil(ad)
             self.sil.setChecked(False)
+
+    def _site_ac(self):
+        if not QDesktopServices.openUrl(SES_SITESI):
+            QMessageBox.warning(self, "Tarayıcı açılamadı", "Tarayıcında freesound.org adresini aç.")
 
     def _ekle(self):
         dosya, _ = QFileDialog.getOpenFileName(self, "Ses ekle (ilk 15 saniyesi alınır)", "",
