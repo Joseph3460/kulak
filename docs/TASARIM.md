@@ -1,0 +1,57 @@
+# Kulak: tasarım ve plan
+
+**Amaç:** Kulaklık ve mikrofon yönetimini tek, sade bir pencerede birleştirmek.
+Kulaklık ve mikrofonu ayrı algılar; mikrofonlu kulaklığı birbirine bağlı iki kart olarak gösterir.
+
+## Yaklaşım
+Seçilen: Python + PySide6; ses işini PipeWire yapar, uygulama onu `pactl` ile yönetir.
+Elenenler: C++/Qt (geliştirmesi yavaş), Electron (ağır, sese dolaylı erişim).
+
+## Yapılanlar
+1. Algılama: kablolu, USB, Bluetooth; takıp çıkarınca kendiliğinden güncelleme.
+2. Kontrol: ses, denge, susturma, varsayılan cihaz, sol/sağ testi, canlı mikrofon seviyesi, kendini dinleme.
+
+3. Uygulama sesleri: ses, susturma, cihaz seçimi; mikrofonu kullanan uygulamaların listesi.
+
+4a. Ekolayzer: cihaz başına 10 bant, 6 hazır ayar; PipeWire akıllı filtresi olarak çalışır, Kulak kapanınca devreden çıkar.
+4b. Gürültü engelleme: mikrofon başına RNNoise, üç seviye (Hafif, Normal, Güçlü).
+4c. Profiller: Oyun, Toplantı, Müzik ve kullanıcının kaydettikleri. Hazır profiller ses düzeyine dokunmaz.
+5. Tepsi simgesi (pencere kapanınca arka planda sürer; mikrofonu ve kulaklığı susturma), Meta+Shift+M ile mikrofon susturma, pil seviyesi,
+   isteğe bağlı oturum açılışında başlatma.
+6. Ses değiştirici: Kalın, İnce, Robot, Telsiz. Kendi C eklentimiz (`eklenti.c`, Rubber Band kullanır) ilk
+   açılışta derlenir. Kulak her açılışta kullanıcının kendi sesiyle başlar.
+7. Görünüm: `tema.py`; basılabilen her şey tuş gibi görünür, basılamayan düzdür; koyu ve açık tema.
+8. Efektler (kartlardaki "Efektler" penceresi). Kulaklık: ses dengeleme, sınırlayıcı, bas, crossfeed. Mikrofon:
+   kompresör, yankı engelleme (PipeWire echo-cancel, varsayılan çıkışı dinler).
+9. Ses paneli: 6 üretilmiş ses ve kullanıcının dosyaları; paylaşılan bellek dosyasından mikrofona karışır.
+10. Oyun/sohbet dengesi: uygulamalar adına göre ayrılır, 🎮/💬 düğmesiyle değişir. Çıkışta sesler geri alınır.
+
+Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).
+
+## Dosyalar
+- `cozumleyici.py`: pactl JSON'unu cihaz modeline çevirir (saf fonksiyonlar)
+- `denetim.py`: pactl komutları ve değişiklik izleme
+- `sinama.py`: sol/sağ test sesi ve mikrofon seviyesi hesabı
+- `filtre.py`: filtre süreçlerinin ortak yönetimi
+- `ekolayzer.py`, `gurultu.py`: iki filtrenin ayarları ve yapılandırması
+- `profiller.py`: ayarları birlikte yakalama ve uygulama
+- `ayarlar.py`: ~/.config/kulak/ayarlar.json
+- `eklenti.c`, `eklenti.py`: kendi LADSPA eklentilerimiz ve derlenmesi
+- `efektler.py`, `ses_degistirici.py`: efekt ve ses tanımları
+- `panel.py`, `panel_sesleri.py`, `sohbet.py`: ses paneli ve oyun/sohbet dengesi
+- `acilir.py`, `parcalar.py`: açılır pencereler ve ortak arayüz parçaları
+- `tepsi.py`, `kisayol.py`, `pil.py`, `baslangic.py`: masaüstüyle bağlantılar (KDE kısayol servisi, UPower, autostart)
+- `arayuz.py`: pencere, cihaz kartları ve uygulama listeleri
+
+## Kurallar
+- Mikrofon yalnızca kullanıcı test ya da dinleme düğmesine basınca açılır; ses kaydedilmez.
+- "Kendimi dinle" yalnızca kulaklık bağlıyken çalışır (hoparlörde ötme olur).
+- Kulaklık sesi en fazla %100, mikrofon %150.
+- Kablolu girişte sistem yalnızca jakı görür: ayrı takılan kulaklık ve mikrofon da çift görünür.
+
+## Dikkat edilecek durumlar (testleri var)
+- Bluetooth kulaklık müzik modundayken mikrofon düğümü olmayabilir → etkinleştirme önerilir.
+- Kulaklık takılı değilken sistemde kalan mikrofon kaydı gösterilmez.
+- `pactl`in kendi istemci olayları yenilemeyi sonsuz döngüye sokmamalı.
+- Tek kanallı cihazda denge yoktur.
+- Kullanıcının KDE'de verdiği özel cihaz adı korunur.
