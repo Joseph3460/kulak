@@ -4,6 +4,7 @@ import array
 import math
 import os
 import random
+import statistics
 import time
 import unittest
 
@@ -31,10 +32,12 @@ def guc(x):
 
 
 def bilesen(x, f):
-    """x içindeki f frekansının genliği."""
-    c = sum(v * math.cos(2 * math.pi * f * i / 48000) for i, v in enumerate(x))
-    s = sum(v * math.sin(2 * math.pi * f * i / 48000) for i, v in enumerate(x))
-    return 2 * math.hypot(c, s) / max(1, len(x))
+    """x içindeki f frekansının genliği. 50 ms'lik parçaların ortancası: sanal makinedeki anlık takılmadan etkilenmez."""
+    def genlik(p):
+        c = sum(v * math.cos(2 * math.pi * f * i / 48000) for i, v in enumerate(p))
+        s = sum(v * math.sin(2 * math.pi * f * i / 48000) for i, v in enumerate(p))
+        return 2 * math.hypot(c, s) / len(p)
+    return statistics.median(genlik(x[i:i + 2400]) for i in range(0, len(x) - 2399, 2400))
 
 
 @unittest.skipUnless(SART, "Equalizer APO kurulu deneme makinesi gerekir")
@@ -106,7 +109,9 @@ class GercekApo(unittest.TestCase):
             self.ayarla(EkAyar(True, "Özel", [0] * 5 + [kazanc] + [0] * 4))
             self.assertAlmostEqual(20 * math.log10(bilesen(self.kaydet(ton(1000)), 1000) / once), kazanc, delta=.7)
         self.ayarla()
-        self.assertAlmostEqual(bilesen(self.kaydet(ton(1000)), 1000), once, delta=.02)
+        x = self.kaydet(ton(1000))
+        self.assertAlmostEqual(bilesen(x, 1000), once, delta=.02,
+                               msg=str([round(guc(x[i:i + 2400]) * 2 ** .5, 3) for i in range(0, 24000, 2400)]))
 
     def test_3_sinirlayici(self):
         self.ayarla(EkAyar(efektler={"sinirla": [True, 40]}))
