@@ -69,25 +69,37 @@ class SeviyeCubugu(QWidget):
 
 
 class Kablo(QWidget):
-    """Aynı kulaklığın iki yarısını birleştiren çizim."""
+    """Aynı kulaklığın iki yarısını birleştiren çizim. İki sütunun arasını boydan boya kaplar."""
 
-    def __init__(self):
+    def __init__(self, ciftler):
         super().__init__()
+        self._ciftler = ciftler  # (sol kart, sağ kart)
+        for k in {k for c in ciftler for k in c}:
+            k.installEventFilter(self)
         self.setFixedWidth(44)
         self.setToolTip("Bu ikisi aynı kulaklığın parçaları")
+
+    def eventFilter(self, _, olay):
+        if olay.type() == olay.Type.Move:  # üstteki kart açılıp kapandı
+            self.update()
+        return False
+
+    def uclar(self):
+        return [tuple(k.y() - self.y() + 38 for k in c) for c in self._ciftler]
 
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, y = self.width(), 38
+        w = self.width()
         r = tema.renkler(koyu_mu(self.window()))
-        for renk, bas, son in ((r["yesil"], 0, w / 2), (r["pembe"], w / 2, w)):
+        for sol, sag in self.uclar():
             yol = QPainterPath()
-            yol.moveTo(0, y)
-            yol.cubicTo(w * 0.4, y + 22, w * 0.6, y + 22, w, y)
-            p.setClipRect(QRectF(bas, 0, son - bas, self.height()))
-            p.setPen(QPen(QColor(renk), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawPath(yol)
+            yol.moveTo(0, sol)
+            yol.cubicTo(w * 0.4, sol + 22, w * 0.6, sag + 22, w, sag)
+            for renk, bas in ((r["yesil"], 0), (r["pembe"], w / 2)):
+                p.setClipRect(QRectF(bas, 0, w / 2, self.height()))
+                p.setPen(QPen(QColor(renk), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                p.drawPath(yol)
 
 
 class EkolayzerPaneli(QWidget):
@@ -721,13 +733,13 @@ class Pencere(QWidget):
         dis.setContentsMargins(20, 18, 20, 20)
         dis.setSpacing(26)
         dis.addLayout(self._profil_cubugu())
-        self._izgara = QGridLayout()
-        dis.addLayout(self._izgara)
-        self._izgara.setHorizontalSpacing(0)
-        self._izgara.setVerticalSpacing(14)
-        self._izgara.setColumnStretch(0, 1)
-        self._izgara.setColumnMinimumWidth(1, 44)
-        self._izgara.setColumnStretch(2, 1)
+        kartlar = QHBoxLayout()
+        kartlar.setSpacing(0)
+        dis.addLayout(kartlar)
+        self._sol, self._orta, self._sag = (QVBoxLayout() for _ in range(3))
+        for sutun, oran in ((self._sol, 1), (self._orta, 0), (self._sag, 1)):
+            sutun.setSpacing(14)
+            kartlar.addLayout(sutun, oran)
         paneller = QHBoxLayout()
         paneller.setSpacing(44)
         self.calan_panel = UygulamaPaneli("Ses çalan uygulamalar", "Şu an ses çalan uygulama yok.", "yesil")
@@ -1150,45 +1162,37 @@ class Pencere(QWidget):
 
     def _kur(self, durum: Durum):
         self._olcum_durdur()
-        while (oge := self._izgara.takeAt(0)) is not None:
-            oge.widget().hide()
-            oge.widget().deleteLater()
+        for sutun in (self._sol, self._orta, self._sag):
+            while (oge := sutun.takeAt(0)) is not None:
+                if oge.widget():
+                    oge.widget().hide()
+                    oge.widget().deleteLater()
         self.kartlar = {}
-        for sutun, yazi in ((0, "Kulaklık ve çıkışlar"), (2, "Mikrofonlar")):
+        for sutun, yazi, renk in ((self._sol, "Kulaklık ve çıkışlar", "yesil"), (self._sag, "Mikrofonlar", "pembe")):
             baslik = QLabel(yazi)
             f = baslik.font()
             f.setPointSizeF(f.pointSizeF() * 1.45)
             baslik.setFont(f)
-            baslik.setProperty("baslik", "yesil" if sutun == 0 else "pembe")
-            self._izgara.addWidget(baslik, 0, sutun)
+            baslik.setProperty("baslik", renk)
+            sutun.addWidget(baslik)
 
-        satir = 1
+        # Aynı kulaklığın parçaları üstte ve karşılıklı durur, eşi olmayanlar altlarına dizilir
         girisler = {g.ad: g for g in durum.girisler}
-        for c in durum.cikislar:
-            if c.es:
-                self._kart_ekle(c, satir, 0)
-                self._izgara.addWidget(Kablo(), satir, 1)
-                self._kart_ekle(girisler[c.es], satir, 2)
-                satir += 1
-        # Eşi olmayanlar kendi sütununda üst üste dizilir
-        sol = sag = satir
+        esli = [c for c in durum.cikislar if c.es]
         if not any(c.tur is Tur.KULAKLIK for c in durum.cikislar):
-            bos = sonuk("Kulaklık bağlı değil. Kablosunu tak ya da Bluetooth'tan bağlan, burada kendiliğinden görünür.")
-            self._izgara.addWidget(bos, sol, 0, Qt.AlignmentFlag.AlignTop)
-            sol += 1
-        for c in durum.cikislar:
-            if not c.es:
-                self._kart_ekle(c, sol, 0)
-                sol += 1
+            self._sol.addWidget(sonuk("Kulaklık bağlı değil. Kablosunu tak ya da Bluetooth'tan bağlan, "
+                                      "burada kendiliğinden görünür."))
+        for c in [*esli, *(c for c in durum.cikislar if not c.es)]:
+            self._kart_ekle(c, self._sol)
         if not durum.girisler:
-            self._izgara.addWidget(sonuk("Mikrofon bulunamadı. Bir mikrofon tak, burada kendiliğinden görünür."), sag, 2,
-                                    Qt.AlignmentFlag.AlignTop)
-        for g in durum.girisler:
-            if not g.es:
-                self._kart_ekle(g, sag, 2)
-                sag += 1
+            self._sag.addWidget(sonuk("Mikrofon bulunamadı. Bir mikrofon tak, burada kendiliğinden görünür."))
+        for g in [*(girisler[c.es] for c in esli), *(g for g in durum.girisler if not g.es)]:
+            self._kart_ekle(g, self._sag)
+        self._sol.addStretch(1)
+        self._sag.addStretch(1)
+        self._orta.addWidget(Kablo([(self.kartlar[c.ad], self.kartlar[c.es]) for c in esli]))
 
-    def _kart_ekle(self, c, satir, sutun):
+    def _kart_ekle(self, c, sutun):
         k = Kart(c, self._eq.ayarlar.get(c.ad), c.ad in self._eq_genis, self._ge.ayarlar.get(c.ad))
         if k.eq:
             k.eq.degisti.connect(lambda a, ad=c.ad: self._filtre_degisti(self._eq, ad, a))
@@ -1207,7 +1211,7 @@ class Pencere(QWidget):
         k.sorun_goster(sistem.filtre_sorunu(c.ad))
         imlecle(k)
         self.kartlar[c.ad] = k
-        self._izgara.addWidget(k, satir, sutun, Qt.AlignmentFlag.AlignTop)
+        sutun.addWidget(k)
 
     # --- testler ---
     def _surec(self, komut):

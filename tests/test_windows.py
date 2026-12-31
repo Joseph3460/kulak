@@ -14,7 +14,7 @@ from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
 from kulak import sistem
-from kulak.arayuz import Pencere
+from kulak.arayuz import Kablo, Pencere
 from kulak.ayarlar import Ayarlar
 from kulak.cozumleyici import Tur
 from kulak.windows_model import HamCihaz, HamOturum, durum_kur, kanal_degerleri
@@ -147,6 +147,17 @@ class KullanilmayanCihaz(unittest.TestCase):
         self.assertEqual(self.komutlar, [["set-default-sink", "jc"]])
         self.goster("jc", "d")
         self.assertEqual(self.acik(), {"jc", "d"})
+
+    def test_sutunlar_bosluksuz_dizilir(self):
+        self.goster("jc", "d")  # kulaklığın kartı açık, eşi olan mikrofon tek satır
+        self.p.show()
+        bekle(100)
+        k = self.p.kartlar
+        for ust, alt in (("jc", "h"), ("jg", "d")):
+            self.assertEqual(k[alt].y() - k[ust].geometry().bottom() - 1, 14)
+        self.assertEqual(k["jc"].y(), k["jg"].y())
+        kablo = self.p._ic.findChild(Kablo)
+        self.assertEqual(kablo.uclar(), [(k["jc"].y() - kablo.y() + 38,) * 2])
 
     def test_daralan_mikrofonun_denemesi_durur(self):
         self.goster("h", "d")
