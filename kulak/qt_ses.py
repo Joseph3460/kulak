@@ -48,12 +48,18 @@ def cal(ust, kimlik, wav, hata):
     veri.setData(QByteArray(wav[44:]))  # WAV başlığını atla
     veri.open(QIODevice.OpenModeFlag.ReadOnly)
 
+    basladi = False
+
     def durum(d):
-        if d == QAudio.State.IdleState:  # veri bitti
+        nonlocal basladi
+        if d == QAudio.State.ActiveState:
+            basladi = True
+        elif d == QAudio.State.IdleState:  # veri bitti
             cikis.stop()
         elif d == QAudio.State.StoppedState:
-            if cikis.error() not in (QAudio.Error.NoError, QAudio.Error.UnderrunError):
-                hata("Test sesi çalınamadı.")
+            # Veri bitince de bazı sürücüler hata kodu bırakır; yalnızca hiç başlamadıysa sorundur
+            if not basladi:
+                hata(f"Test sesi çalınamadı ({cikis.error().name}).")
             cikis.deleteLater()
     cikis.stateChanged.connect(durum)
     cikis.start(veri)
