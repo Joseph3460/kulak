@@ -7,6 +7,7 @@
 - [Uygulama sesleri](#uygulama-sesleri)
 - [Profiller](#profiller)
 - [Tepsi simgesi ve kısayol](#tepsi-simgesi-ve-kısayol)
+- [Discord ve benzeri uygulamalarla kullanım](#discord-ve-benzeri-uygulamalarla-kullanım)
 - [Sorun giderme](#sorun-giderme)
 
 ## Pencerenin düzeni
@@ -15,7 +16,7 @@ Solda yeşil kenarlı kartlar kulaklık ve hoparlörler, sağda pembe kenarlı k
 
 Kabarık görünen her şeye basılabilir. Düz ve soluk görünenler o an kullanılamaz.
 
-**Bunu kullan** düğmesi o cihazı varsayılan yapar; yeni açılan uygulamalar onu kullanır. Kullandığın cihazda **Kullanılıyor** yazar.
+**Bunu kullan** düğmesi o cihazı varsayılan yapar; yeni açılan uygulamalar onu kullanır. Kullandığın cihazda **Kullanılıyor** yazar ve bütün ayarları görünür. Kullanmadıkların tek satırdır; **Bunu kullan** deyince ayarları açılır. Kapalıyken de ayarları saklanır.
 
 ## Kulaklık
 

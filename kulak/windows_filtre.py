@@ -34,7 +34,10 @@ _BASLIK = struct.Struct("<4I")  # imza, sürüm, kalp atışı, boş
 _YUVA = struct.Struct("<32f")
 _PANEL_YERI = _BASLIK.size + _YUVA_SAYISI * _YUVA.size
 _ILK_AYAR = re.compile(rb"\s*(#.*|Preamp: -6 dB|Include: example\.txt|GraphicEQ:( \d+ 0;?)+)?\s*")
-_KAYIT = re.compile(r'Device: (\{[0-9a-f-]{36}\})\nVSTPlugin: Library "([^"]+)" Yuva (\d+)')
+_KAYIT = re.compile(r'Device: (\{[0-9a-f-]{36}\})\nStage: pre-mix\nVSTPlugin: Library "([^"]+)" Yuva (\d+)')
+# Son aşamayı çalıştırmayan ses kartları için ilk aşamaya da konur; ikisi varsa eklenti yalnızca sonda işler
+_BOLUM = ("Stage: pre-mix post-mix capture\nDevice: {g}\nStage: pre-mix\n"
+          'VSTPlugin: Library "{yol}" Yuva {n} Asama 1\nStage: post-mix capture\nVSTPlugin: Library "{yol}" Yuva {n}\n')
 
 
 def _guid(cihaz):
@@ -195,7 +198,7 @@ class Baglanti:
         if klasor is None:
             return
         metin = "# Bu dosyayı Kulak yazar, elle değiştirme.\n" + "".join(
-            f'Device: {g}\nVSTPlugin: Library "{self.eklenti}" Yuva {n}\n' for g, n in sorted(self._yuvalar.items()))
+            _BOLUM.format(g=g, yol=self.eklenti, n=n) for g, n in sorted(self._yuvalar.items()))
         try:
             if metin != self._yazilan or not (klasor / "kulak.txt").is_file():
                 _degistir(klasor / "kulak.txt", metin.encode())

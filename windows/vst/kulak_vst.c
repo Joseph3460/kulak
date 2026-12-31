@@ -81,7 +81,12 @@ static unsigned cevir(Cevir *c, const float *g, unsigned n, float *cik, unsigned
 }
 
 /* --- yankı için çalan ses: kulaklık/hoparlör örneği yazar, mikrofon örneği okur (aynı audiodg süreci) --- */
-static struct { float v[HALKA]; _Atomic uint32_t yaz; _Atomic uint32_t hiz; _Atomic int64_t an; } yansi;
+static struct { float v[HALKA]; _Atomic uint32_t yaz; _Atomic uint32_t hiz; _Atomic int64_t an;
+                void *_Atomic yazan; } yansi;
+
+/* Bazı ses kartları son aşamayı (post-mix) hiç çalıştırmaz. Bu yüzden eklenti ilk aşamaya da konur;
+ * son aşama çalışıyorsa ilk aşamadaki örnek sesi olduğu gibi geçirir. */
+static _Atomic int64_t son_asama[YUVA_SAYISI];
 
 static int64_t simdi_ms(void)
 {
@@ -97,7 +102,7 @@ static int64_t simdi_ms(void)
 typedef struct {
     Etki e;
     Barindiran b;
-    float hiz, yuva_no;
+    float hiz, yuva_no, ilk_asama;
     const Alan *alan; size_t alan_boyu;
     uint32_t kalp; int64_t kalp_an;
     float karisim;                      /* 0 ham, 1 işlenmiş */
@@ -264,7 +269,9 @@ static void yansiyi_yaz(Eklenti *k, float *const *ses, unsigned n)
         yansi.v[(w + i) % HALKA] = x;
         top += fabsf(x);
     }
-    if (top == 0 && simdi_ms() - yansi.an < 50) return; /* sessiz ikinci cihaz çalanı bozmasın */
+    /* aynı anda tek kaynak yazar; sessiz olan sırayı almaz */
+    if ((top == 0 || yansi.yazan != k) && simdi_ms() - yansi.an < 50) return;
+    yansi.yazan = k;
     yansi.hiz = (uint32_t)k->hiz;
     yansi.yaz = w + n;
     yansi.an = simdi_ms();
@@ -380,10 +387,13 @@ static void vst_isle(Etki *e, float **g, float **c, int32_t toplam)
     }
     int64_t an = simdi_ms();
     if (k->alan->kalp != k->kalp) { k->kalp = k->alan->kalp; k->kalp_an = an; }
+    int devrede = 1, no = (int)k->yuva_no;
+    if (k->kulaklik && k->ilk_asama < 0.5f) son_asama[no] = an;
+    else if (k->kulaklik) devrede = an - son_asama[no] > 200 || !son_asama[no];
     float y[YUVA_BOYU];
     memcpy(y, k->alan->yuva[(int)k->yuva_no], sizeof y);
     for (int i = 0; i < YUVA_BOYU; i++) if (!isfinite(y[i])) y[i] = 0;
-    int istek = k->kalp && k->kalp_an && an - k->kalp_an < 5000 && acik_mi(y, k->mikrofon != NULL);
+    int istek = devrede && k->kalp && k->kalp_an && an - k->kalp_an < 5000 && acik_mi(y, k->mikrofon != NULL);
     for (int32_t bas = 0; bas < toplam; bas += EN_COK) {
         unsigned n = (unsigned)(toplam - bas < EN_COK ? toplam - bas : EN_COK);
         float *cik[2] = { c[0] + bas, c[1] + bas };
@@ -402,7 +412,7 @@ static void vst_isle(Etki *e, float **g, float **c, int32_t toplam)
             k->eq_acik = k->efekt_acik = k->ses_acik = k->rnn_acik = k->yanki_acik = 0;
         }
         if (kanal == 1) memset(cik[1], 0, n * sizeof(float));
-        if (k->kulaklik) yansiyi_yaz(k, cik, n);
+        if (k->kulaklik && devrede) yansiyi_yaz(k, cik, n);
     }
     memcpy(k->eski, y, sizeof y);
 }
@@ -413,7 +423,7 @@ static intptr_t vst_dagit(Etki *e, int32_t islem, int32_t sira, intptr_t deger, 
     (void)deger;
     switch (islem) {
     case KAPAT: kaldir(k); free(k); return 1;
-    case DEGER_ADI: if (sira == 0) strcpy(p, "Yuva"); return 1;
+    case DEGER_ADI: strcpy(p, sira == 0 ? "Yuva" : "Asama"); return 1;
     case DEGER_ETIKET: case DEGER_YAZI: *(char *)p = 0; return 1;
     case HIZ: k->hiz = f; return 1;
     case CALIS: if (deger) hazirla(k); else kaldir(k); return 1;
@@ -424,8 +434,13 @@ static intptr_t vst_dagit(Etki *e, int32_t islem, int32_t sira, intptr_t deger, 
     }
 }
 
-static void deger_yaz(Etki *e, int32_t i, float v) { if (i == 0) ((Eklenti *)e->nesne)->yuva_no = v; }
-static float deger_oku(Etki *e, int32_t i) { return i == 0 ? ((Eklenti *)e->nesne)->yuva_no : 0; }
+static float *deger(Etki *e, int32_t i)
+{
+    Eklenti *k = e->nesne;
+    return i == 0 ? &k->yuva_no : &k->ilk_asama;
+}
+static void deger_yaz(Etki *e, int32_t i, float v) { *deger(e, i) = v; }
+static float deger_oku(Etki *e, int32_t i) { return *deger(e, i); }
 
 DISARI Etki *VSTPluginMain(Barindiran b)
 {
@@ -435,7 +450,7 @@ DISARI Etki *VSTPluginMain(Barindiran b)
     k->hiz = 48000;
     k->yuva_no = -1;
     k->e = (Etki){ .sihir = 0x56737450, .dagit = vst_dagit, .eski_isle = vst_isle, .deger_yaz = deger_yaz,
-                   .deger_oku = deger_oku, .program = 1, .deger = 1, .giris = 2, .cikis = 2, .bayrak = 1 << 4,
+                   .deger_oku = deger_oku, .program = 1, .deger = 2, .giris = 2, .cikis = 2, .bayrak = 1 << 4,
                    .oran = 1, .nesne = k, .kimlik = 0x4b4c4b31, .surum = 1, .isle = vst_isle };
     return &k->e;
 }

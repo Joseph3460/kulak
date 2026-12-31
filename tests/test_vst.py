@@ -71,7 +71,7 @@ class Vst(unittest.TestCase):
         with open(yol, "r+b" if yol.exists() else "wb") as f:  # aynı dosya: eklenti eşlemeyi açık tutar
             f.write(v)
 
-    def ac(self, no, hiz=48000, kanal=2):
+    def ac(self, no, hiz=48000, kanal=2, ilk_asama=0):
         self.kanal = kanal
         self.kalp = getattr(self, "kalp", 0) + 1
         self.alan(self.kalp)  # yön bilgisi eklenti açılırken okunur
@@ -81,6 +81,7 @@ class Vst(unittest.TestCase):
         d(10, f=float(hiz))
         d(11, BLOK)
         e.contents.yaz(e, 0, float(no))
+        e.contents.yaz(e, 1, float(ilk_asama))
         d(12, 1)
         self.addCleanup(lambda: (d(12, 0), d(1)))
         return e
@@ -122,6 +123,20 @@ class Vst(unittest.TestCase):
                 y = self.isle(e, ton(f, 24000), ton(f, 24000))
                 for k in y:
                     self.assertAlmostEqual(20 * math.log10(guc(k[9600:]) / guc(ton(f, 24000)[9600:])), bekle, delta=.3)
+
+    def test_iki_asamadan_yalniz_biri_isler(self):
+        self.yuva = {(5, EQ): 1, (5, BANT + 5): -12}
+        ilk = self.ac(5, ilk_asama=1)
+        self.canlandir(ilk)
+        x = ton(1000, 24000)
+        self.assertAlmostEqual(guc(self.isle(ilk, x, x)[0][9600:]) / guc(x), .251, delta=.01)  # tek başına
+        son = self.ac(5)
+        self.canlandir(son)
+        y = []
+        for i in range(0, 24000, BLOK):  # ses önce ilk, sonra son aşamadan geçer
+            a = self.isle(ilk, x[i:i + BLOK], x[i:i + BLOK])
+            y += self.isle(son, *a)[0]
+        self.assertAlmostEqual(guc(y[9600:]) / guc(x), .251, delta=.01)
 
     def test_sinirlayici_tavani(self):
         self.yuva = {(0, SINIRLA): .4}

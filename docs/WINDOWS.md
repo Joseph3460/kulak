@@ -26,6 +26,7 @@ Sonradan yeni bir kulaklık alırsan kartında **Nasıl açarım?** düğmesi ç
 | Mikrofonu susturma kısayolu | `Ctrl+Shift+F9`, değiştirilemez |
 | Mikrofon sesi | En çok %100 |
 | Pil seviyesi | Bluetooth kulaklık bilgisini Windows'a bildiriyorsa görünür |
+| Uygulamayı başka cihaza verme | Bazı uygulamalar yeni cihaza ancak yeniden açılınca geçer |
 | Ekolayzer ve filtreler | Equalizer APO gerekir |
 
 ## Sorun giderme

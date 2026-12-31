@@ -545,7 +545,8 @@ class UygulamaSatiri(QWidget):
         ust.addWidget(self.ad, 1)
         self.hedef = QComboBox()
         self.hedef.setAccessibleName(f"{u.etiket} için cihaz")
-        self.hedef.setToolTip("Bu uygulamanın kullandığı cihaz")
+        self.hedef.setToolTip("Bu uygulamanın kullandığı cihaz" + (
+            ". Bazı uygulamalar yeni cihaza ancak yeniden açılınca geçer." if sistem.WINDOWS else ""))
         self.hedef.setMaximumWidth(190)
         self.hedef.activated.connect(self._tasi)
         self.sohbet = None

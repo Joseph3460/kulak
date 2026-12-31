@@ -58,7 +58,7 @@ class Baglanti(unittest.TestCase):
         self.eq.denkle(durum(K1, M1))
         self.ge.denkle(durum(K1, M1))
         metin = self.kulak_txt()
-        self.assertEqual(metin.count("VSTPlugin:"), 2)
+        self.assertEqual(metin.count("VSTPlugin:"), 4)
         self.assertIn("Device: {11111111-1111-1111-1111-111111111111}\n", metin)
         self.assertIn(f'Library "{self.b.eklenti}" Yuva ', metin)
         self.assertEqual(self.b.eklenti.read_bytes(), b"dll")
