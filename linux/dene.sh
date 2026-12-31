@@ -28,4 +28,14 @@ pkill -TERM -x "AppRun|Kulak" || ol "Kulak süreci bulunamadı"
 wait $no; k=$?
 [ $k = 0 ] || ol "düzgün kapanmadı ($k)"
 bekle "kapanınca filtreler kalktı" "! pactl list short | grep -q kulak_"
+if grep -i "fontconfig error" "$HOME/kulak.log"; then ol "yazı tipi ayarları okunamadı"; fi
 grep -v "^$" "$HOME/kulak.log" | head -20
+if command -v Xvfb >/dev/null; then
+    Xvfb :9 -screen 0 1000x860x24 >/dev/null 2>&1 &
+    sleep 2
+    DISPLAY=:9 QT_QPA_PLATFORM=xcb "$kulak" >"$HOME/kulak.log" 2>&1 &
+    sleep 7
+    DISPLAY=:9 import -window root ekran.png || ol "ekran görüntüsü"
+    pkill -TERM -x "AppRun|Kulak" || ol "pencereli Kulak kapanmış"
+    sleep 1
+fi

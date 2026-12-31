@@ -23,6 +23,9 @@ pyinstaller --noconfirm --onedir --name Kulak --distpath "$is/dist" --workpath "
     --add-data "$PWD/kulak/eklenti.c:kulak" \
     linux/baslat.py
 d="$is/dist/Kulak"
+# Bunlar her masaüstünde vardır ve sistemin yazı tipi ayarlarıyla, ekran sürücüsüyle aynı sürümde olmalıdır
+(cd "$d/_internal" && rm -f libstdc++.so.6 libgcc_s.so.1 libfontconfig.so.1 libfreetype.so.6 libharfbuzz.so.0 \
+    libexpat.so.1 libX11.so.6 libX11-xcb.so.1 libxcb.so.1 libgbm.so.1)
 # rnnoise libatomic ister; Arch ve Fedora'da ayrı paket olduğu için yanına konur
 patchelf --set-rpath '$ORIGIN' "$is/librnnoise_ladspa.so"
 cp -L "$(gcc -print-file-name=libatomic.so.1)" "$is/libatomic.so.1"

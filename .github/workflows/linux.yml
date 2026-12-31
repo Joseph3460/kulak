@@ -48,16 +48,16 @@ jobs:
         include:
           - ad: arch
             imaj: archlinux:latest
-            kur: pacman -Syu --noconfirm --needed dbus pipewire-audio pipewire-pulse libpulse wireplumber procps-ng libglvnd fontconfig libxkbcommon
+            kur: pacman -Syu --noconfirm --needed dbus pipewire-audio pipewire-pulse libpulse wireplumber procps-ng libglvnd fontconfig libxkbcommon-x11 harfbuzz libx11 ttf-dejavu noto-fonts-emoji xorg-server-xvfb imagemagick
           - ad: fedora
             imaj: fedora:latest
-            kur: dnf install -y dbus-daemon pipewire pipewire-utils pipewire-pulseaudio pulseaudio-utils wireplumber procps-ng util-linux libglvnd-egl libglvnd-glx fontconfig libxkbcommon
+            kur: dnf install -y dbus-daemon pipewire pipewire-utils pipewire-pulseaudio pulseaudio-utils wireplumber procps-ng util-linux libglvnd-egl libglvnd-glx fontconfig libxkbcommon harfbuzz libX11-xcb freetype
           - ad: debian
             imaj: debian:stable
-            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon0
+            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon-x11-0 libharfbuzz0b libx11-xcb1 fonts-dejavu-core fonts-noto-color-emoji xvfb imagemagick
           - ad: ubuntu
             imaj: ubuntu:26.04
-            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon0
+            kur: apt-get update && apt-get install -y dbus pipewire-bin pipewire-pulse pulseaudio-utils wireplumber procps libegl1 libgl1 fontconfig libxkbcommon0 libharfbuzz0b libx11-xcb1
     name: ${{ matrix.ad }}
     runs-on: ubuntu-latest
     container: ${{ matrix.imaj }}
@@ -75,3 +75,9 @@ jobs:
           name: Kulak-Linux
       - run: chmod +x Kulak-x86_64.AppImage; wireplumber --version
       - run: timeout 150 dbus-run-session -- bash linux/dene.sh Kulak-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ekran-${{ matrix.ad }}
+          path: ekran.png
+          if-no-files-found: ignore
