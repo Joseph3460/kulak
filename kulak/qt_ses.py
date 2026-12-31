@@ -72,6 +72,8 @@ class _Calan:
 
     def durdur(self):
         if self._cikis:
+            self._cikis.reset()  # stop() tampondaki sesi sonuna kadar çalabilir
+        if self._cikis:  # reset() durum bildirmediyse
             self._cikis.stop()
 
 

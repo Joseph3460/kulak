@@ -329,14 +329,30 @@ class GercekWindows(unittest.TestCase):
             with self.assertRaises(panel_sesleri.SesDosyasiHatasi):
                 panel_sesleri.ekle(Path(k) / "yazi.mp3", k)
 
-    def test_onizleme_durdurulur(self):
+    def test_onizleme_durdurulunca_hemen_susar(self):
+        import math
         from kulak import qt_ses
-        _, d = self.durum()
-        hatalar = []
-        s = qt_ses.onizle(uyg, d.cikislar[0].ad, [.1] * 96000, .5, hatalar.append)
-        bekle(400)
-        s.durdur()
-        s.durdur()
+        w, d = self.durum()
+        c = next((x for x in d.cikislar if x.etiket.startswith("Speakers (VB-Audio")), None)
+        g = next((x for x in d.girisler if "CABLE Output" in x.etiket), None)
+        if not (c and g):
+            self.skipTest("Sanal kablo yok")
+        w.uygula(["set-sink-volume", c.ad, "100%", "100%"])
+        w.uygula(["set-source-volume", g.ad, "100%", "100%"])
+        seviyeler, hatalar = [], []
+        o = qt_ses.Olcer(None, g.ad, seviyeler.append, hatalar.append)
+        ton = [.2 * math.sin(.05 * i) for i in range(48000 * 4)]
+        for _ in range(3):
+            s = qt_ses.onizle(uyg, c.ad, ton, .5, hatalar.append)
+            bekle(700)
+            self.assertGreater(max(seviyeler, default=0), .3)
+            s.durdur()
+            s.durdur()
+            bekle(250)
+            seviyeler.clear()
+            bekle(600)
+            self.assertEqual(max(seviyeler, default=0), 0, [round(x, 2) for x in seviyeler])
+        o.durdur()
         self.assertEqual(hatalar, [])
 
     def test_pil_sorgusu(self):
