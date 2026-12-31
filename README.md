@@ -35,9 +35,37 @@ Linux için kulaklık ve mikrofon yöneticisi. Kulaklığı ve mikrofonu ayrı a
 |---|---|
 | ![Efektler penceresi](docs/goruntuler/efektler.png) | ![Ses paneli](docs/goruntuler/ses-paneli.png) |
 
-## Kurulum
+## İndirme
 
-PipeWire kullanan bir Linux gerekir. CachyOS (Arch tabanlı) ve KDE Plasma 6 üzerinde geliştirildi; başka dağıtımlarda denenmedi.
+[Releases](https://github.com/Joseph3460/kulak/releases) sayfasında, en üstteki sürümün **Assets** bölümünden:
+
+| Dosya | Kime |
+|---|---|
+| `Kulak-x86_64.AppImage` | Linux, tek dosya |
+| `Kulak-Linux.tar.gz` | Linux, aynı dosyanın sıkıştırılmışı; çalıştırma iznini korur |
+| `Kulak.exe` | Windows 10 ve 11, tek dosya |
+| `Kulak-Windows.zip` | Windows, aynı dosyanın sıkıştırılmışı |
+
+"Source code" dosyalarını GitHub kendisi ekler; onlar program değil, kaynak koddur.
+
+## Linux'ta kurulum
+
+1. `Kulak-x86_64.AppImage` dosyasını kalıcı bir klasöre koy ve çalıştırma izni ver:
+
+   ```sh
+   chmod +x Kulak-x86_64.AppImage
+   ```
+
+2. Çift tıkla ya da `./Kulak-x86_64.AppImage` ile aç.
+3. Uygulama menüsüne eklemek için: `./Kulak-x86_64.AppImage --menuye-ekle`
+
+Gürültü engelleme ve efektler paketin içindedir. Sistemde şunlar olmalı; güncel masaüstü dağıtımlarında çoğu hazır gelir:
+
+- PipeWire ve WirePlumber 0.5 ya da yenisi (Ubuntu 24.04 ve Linux Mint 22'de daha eski sürüm var; orada ekolayzer ve filtreler çalışmaz)
+- `pactl`: yoksa Debian, Ubuntu ve Fedora'da `pulseaudio-utils`, Arch'ta `libpulse` paketi
+- İsteğe bağlı: ses paneline kendi dosyalarını eklemek için `ffmpeg`
+
+### Kaynak koddan çalıştırma
 
 1. Gerekenleri kur (Arch ve türevleri):
 
@@ -67,7 +95,7 @@ PipeWire kullanan bir Linux gerekir. CachyOS (Arch tabanlı) ve KDE Plasma 6 üz
 
 ## Windows
 
-Windows 10 ve 11 için temel sürüm vardır: cihazlar, uygulama sesleri, oyun/sohbet dengesi, tepsi ve kısayol. Ekolayzer, efektler ve ses paneli şimdilik yalnızca Linux'tadır. İndirme: [Releases](https://github.com/Joseph3460/kulak/releases). Kurulum ve ayrıntılar: [docs/WINDOWS.md](docs/WINDOWS.md).
+Windows 10 ve 11 için temel sürüm vardır: cihazlar, uygulama sesleri, oyun/sohbet dengesi, tepsi ve kısayol. Ekolayzer, efektler ve ses paneli şimdilik yalnızca Linux'tadır. Kurulum ve ayrıntılar: [docs/WINDOWS.md](docs/WINDOWS.md).
 
 ## Bilmen gerekenler
 

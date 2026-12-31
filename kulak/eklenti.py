@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 KAYNAK = Path(__file__).with_name("eklenti.c")
-HAZIR = Path(__file__).with_name("eklenti.so")  # yalnızca tek dosyalık pakette bulunur
+HAZIR = Path(__file__).with_name("kulak_eklenti.so")  # yalnızca tek dosyalık pakette bulunur
 
 
 class DerlemeHatasi(Exception):

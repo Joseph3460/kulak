@@ -63,3 +63,10 @@ Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).
 - Aynı fiziksel aygıtın çıkışı ve mikrofonu, Windows'un kap kimliğiyle (ContainerId) eşlenir.
 - `sistem.FILTRE` kapalıyken PipeWire isteyen bölümler hiç kurulmaz.
 - Test sesi, mikrofon denemesi ve dinleme `qt_ses.py` içindedir (Qt Multimedia).
+
+## AppImage
+
+- `linux/appimage.sh` Ubuntu 22.04'te üretir; eski glibc sayesinde daha yeni dağıtımlarda da çalışır. Rubber Band eklentinin içine gömülür, rnnoise ve libatomic yanına konur.
+- PipeWire süreçleri paketin dışında çalıştığı için eklentiler ilk açılışta `~/.local/share/kulak/` içine kopyalanır.
+- `paket.py`, `pactl` gibi sistem araçlarının paketin kitaplıklarını görmesini engeller.
+- `linux/dene.sh` paketi Arch, Fedora, Debian ve Ubuntu'da gerçek PipeWire ile dener.

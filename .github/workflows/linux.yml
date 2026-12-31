@@ -1,7 +1,7 @@
 name: Linux
 on:
   push:
-    branches: [main, appimage]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +31,7 @@ jobs:
       - name: Testler
         env:
           QT_QPA_PLATFORM: offscreen
-        run: cp dist/eklenti.so kulak/ && python -m unittest
+        run: cp dist/kulak_eklenti.so kulak/ && python -m unittest
       - uses: actions/upload-artifact@v4
         if: always()
         with:

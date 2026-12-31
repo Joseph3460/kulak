@@ -21,7 +21,7 @@ Olmayan özellikler pencerede görünmez.
 
 ## Kullanım
 
-1. [Releases](https://github.com/Joseph3460/kulak/releases) sayfasından `Kulak.exe` dosyasını indir, kalıcı bir klasöre koy ve çift tıkla. Kurulum yoktur.
+1. [Releases](https://github.com/Joseph3460/kulak/releases) sayfasından `Kulak.exe` dosyasını indir, kalıcı bir klasöre koy ve çift tıkla. Kurulum yoktur. Yanında başka dosya gerekmez; `Kulak-Windows.zip` aynı dosyanın sıkıştırılmışıdır.
 2. Windows "Bilgisayarınız korundu" derse bunun nedeni dosyanın imzasız olmasıdır. **Ek bilgi > Yine de çalıştır** ile açılır.
 3. Mikrofon denemesi açılmazsa: Ayarlar > Gizlilik ve güvenlik > Mikrofon > **Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin**.
 
