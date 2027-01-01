@@ -806,6 +806,7 @@ class Pencere(QWidget):
         if self._eklenti_bekleniyor:
             self._eklenti_bekleniyor = False
             self._filtre_denkle()
+        self._panel_hazirla()
         for k in self.kartlar.values():
             if k.gurultu:
                 k.gurultu.ses_durumu(sorun)

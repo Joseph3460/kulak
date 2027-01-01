@@ -12,10 +12,11 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from kulak import panel_sesleri, tuslar
+from kulak import panel_sesleri, sistem, tuslar
 from kulak.arayuz import Pencere
 from kulak.ayarlar import Ayarlar
-from kulak.tuslar import CIKIS, DUR, MIKROFON, Kisayollar, coz, ses_eylemi
+from kulak.panel import Panel
+from kulak.tuslar import CIKIS, DUR, MIKROFON, Kisayollar, coz, ses_eylemi, yazi
 from kulak.windows_model import durum_kur
 from tests.test_windows import DIZI, HOPARLOR
 
@@ -49,7 +50,8 @@ class Cozum(unittest.TestCase):
 
     def test_shift_ve_rakam(self):
         self.assertEqual(self.ad(K.Key_Exclam, C | S, "!", 0x31, True), "Ctrl+Shift+1")  # Windows fiziksel tuşa bakar
-        self.assertEqual(self.ad(K.Key_Exclam, C | S), "Ctrl+!")  # KDE üretilen karaktere bakar
+        if sys.platform != "win32":
+            self.assertEqual(self.ad(K.Key_Exclam, C | S), "Ctrl+!")  # KDE üretilen karaktere bakar
 
     def test_windows_kodlari(self):
         for ad, kod in (("Ctrl+Shift+F9", (6, 0x78)), ("Ctrl+Num+1", (2, 0x61)), ("Meta+A", (8, 0x41)),
@@ -144,7 +146,11 @@ class Pencerede(unittest.TestCase):
     def setUp(self):
         k = tempfile.TemporaryDirectory()
         self.addCleanup(k.cleanup)
-        for hedef, ad, deger in ((panel_sesleri, "veri_klasoru", lambda: Path(k.name)),):
+        self.panel_hazir = True
+        panel = Panel(Path(k.name) / "panel")
+        self.addCleanup(panel.kapat)
+        for hedef, ad, deger in ((panel_sesleri, "veri_klasoru", lambda: Path(k.name)),
+                                 (sistem, "panel_ac", lambda _: panel if self.panel_hazir else None)):
             y = mock.patch.object(hedef, ad, deger)
             y.start()
             self.addCleanup(y.stop)
@@ -189,7 +195,7 @@ class Pencerede(unittest.TestCase):
         self.assertIn("Ctrl", w.mesaj.text())
         self.bas(s.dugme, K.Key_L, W)
         self.assertIn("KWin", w.mesaj.text())
-        self.assertEqual(s.dugme.text(), "Meta+Shift+M")
+        self.assertEqual(s.dugme.text(), yazi("Meta+Shift+M"))
         s.dugme.click()
         self.bas(s.dugme, K.Key_Escape)
         self.assertEqual(self.k.bagli, {MIKROFON: "Meta+Shift+M"})
@@ -208,7 +214,7 @@ class Pencerede(unittest.TestCase):
         e = ses_eylemi("Alkış")
         w.satirlar[e].dugme.click()
         self.bas(w.satirlar[e].dugme, K.Key_M, W | S)
-        self.assertEqual((w.satirlar[e].dugme.text(), w.satirlar[MIKROFON].dugme.text()), ("Meta+Shift+M", "Tuş ata"))
+        self.assertEqual((w.satirlar[e].dugme.text(), w.satirlar[MIKROFON].dugme.text()), (yazi("Meta+Shift+M"), "Tuş ata"))
         self.assertIn("tuşsuz", w.mesaj.text())
 
     def test_ses_tusu_pencere_acilmadan_calar(self):
@@ -222,6 +228,14 @@ class Pencerede(unittest.TestCase):
         with mock.patch.object(self.p._panel, "dur") as dur:
             self.k.basildi.emit(DUR)
             dur.assert_called()
+
+    def test_filtre_sonradan_hazir_olunca_ses_tusu_da_hazirlanir(self):
+        self.panel_hazir = False  # Windows'ta ilk açılış
+        self.k.ata(ses_eylemi("Alkış"), "Ctrl+F1")
+        self.assertFalse(self.p.kartlar["d"].gurultu.panel)
+        self.panel_hazir = True
+        self.p._ses_durumu("")
+        self.assertTrue(self.p.kartlar["d"].gurultu.panel)
 
     def test_panel_duzeyi_tusta_da_gecerli(self):
         self.p._panel_ac("d")
