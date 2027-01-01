@@ -297,6 +297,12 @@ class GercekWindows(unittest.TestCase):
             self.skipTest("Ses cihazı yok")
         return windows_ses, d
 
+    def assertSessiz(self, seviyeler):
+        """Sanal kablo, tamponunda kalan 10 ms'lik eski parçayı arada bir yineler; süren ses ise hatadır."""
+        self.assertGreater(len(seviyeler), 10)
+        sesli = sum(x > 0 for x in seviyeler)
+        self.assertLess(sesli, len(seviyeler) * .15, [round(x, 2) for x in seviyeler])
+
     def test_ses_denge_ve_susturma(self):
         w, d = self.durum()
         for liste, tur in (("cikislar", "sink"), ("girisler", "source")):
@@ -396,7 +402,7 @@ class GercekWindows(unittest.TestCase):
             bekle(250)
             seviyeler.clear()
             bekle(600)
-            self.assertEqual(max(seviyeler, default=0), 0, [round(x, 2) for x in seviyeler])
+            self.assertSessiz(seviyeler)
         o.durdur()
         self.assertEqual(hatalar, [])
 
@@ -436,7 +442,7 @@ class GercekWindows(unittest.TestCase):
         bekle(500)
         seviyeler.clear()  # sanal kablo, önceki denemeden kalan son parçayı bir kez daha verir
         bekle(500)
-        self.assertEqual(max(seviyeler, default=0), 0)
+        self.assertSessiz(seviyeler)
         for sag in (False, True):
             seviyeler.clear()
             qt_ses.cal(uyg, c.ad, test_sesi(sag), hatalar.append)
