@@ -168,6 +168,51 @@ class KullanilmayanCihaz(unittest.TestCase):
             self.assertFalse(k.olc.isChecked())
 
 
+class MikrofonKisayolu(unittest.TestCase):
+    """Kısayol, görüşmedeki uygulama varsayılandan başka mikrofon dinlese de sesi keser."""
+
+    def setUp(self):
+        k = tempfile.TemporaryDirectory()
+        self.addCleanup(k.cleanup)
+        self.komutlar, self.bildirilen = [], []
+        self.p = Pencere(durum_al=lambda: None, uygula=self.komutlar.append, izle=False,
+                         ayarlar=Ayarlar(Path(k.name) / "a.json"))
+        self.addCleanup(self.p.close)
+        self.p.mikrofon_degisti.connect(self.bildirilen.append)
+
+    def goster(self, *sessizler, dinleyen=True):
+        self.p.goster(durum_kur([HOPARLOR, *(replace(g, sessiz=g.kimlik in sessizler) for g in (DIZI, JBL_G))],
+                                [oturum(1, "Discord.exe", "jg", False)] if dinleyen else []))
+
+    def bas(self):
+        self.komutlar.clear()
+        sonuc = self.p.mikrofonu_sustur()
+        bekle(80)
+        return sonuc, sorted((k[1], k[2]) for k in self.komutlar)
+
+    def test_dinlenen_ve_varsayilan_birlikte_susar_ve_acilir(self):
+        self.goster()
+        self.assertEqual(self.bas(), (True, [("d", "1"), ("jg", "1")]))
+        self.goster("d", "jg")
+        self.assertEqual(self.bas(), (False, [("d", "0"), ("jg", "0")]))
+
+    def test_biri_aciksa_once_hepsi_susar(self):
+        self.goster("d")
+        self.assertEqual(self.bildirilen[-1:], [False])  # tepside kapalı görünüp ses gitmesin
+        self.assertEqual(self.bas(), (True, [("jg", "1")]))
+        self.assertEqual(self.bildirilen[-1], True)
+
+    def test_gorusme_bitince_de_susturdugunu_acar(self):
+        self.goster()
+        self.bas()
+        self.goster("d", "jg", dinleyen=False)
+        self.assertEqual(self.bas(), (False, [("d", "0"), ("jg", "0")]))
+
+    def test_dinleyen_yoksa_yalniz_varsayilan(self):
+        self.goster(dinleyen=False)
+        self.assertEqual(self.bas(), (True, [("d", "1")]))
+
+
 class ApoArayuz(unittest.TestCase):
     """Equalizer APO eksikken filtreler kapalı durur ve ne yapılacağı yazar."""
 

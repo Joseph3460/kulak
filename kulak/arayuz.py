@@ -703,6 +703,7 @@ class Pencere(QWidget):
         self._onizleme = None
         self.acilir = None
         self._mikrofon_sessiz = self._cikis_durumu = "bilinmiyor"
+        self._susturulan = set()  # kısayolun kapattığı mikrofonlar
         self._profil_uygulaniyor = False
         self._eq_genis = set()  # bantları açık duran cihazlar
         self._kayit_zaman = QTimer(self)
@@ -823,12 +824,28 @@ class Pencere(QWidget):
         for c in durum.cikislar:
             c.pil = pil_bul(c, self._piller)
 
-    def _kullanilan_mikrofon(self):
-        return next((g for g in self._durum.girisler if g.varsayilan), None)
-
     def mikrofonu_sustur(self):
-        """Kullanılan mikrofonu susturur ya da açar. Yeni durumu, mikrofon yoksa None döndürür."""
-        return self._sustur(self._kullanilan_mikrofon())
+        """Varsayılan mikrofonu ve uygulamaların o an dinlediklerini susturur ya da açar.
+
+        Yeni durumu, mikrofon yoksa None döndürür.
+        """
+        hedefler = self._duyulan_mikrofonlar()
+        if not hedefler:
+            return None
+        sessiz = not all(g.sessiz for g in hedefler)
+        if sessiz:
+            self._susturulan = {g.ad for g in hedefler if not g.sessiz}
+        else:  # görüşme bu arada bittiyse onun mikrofonu kapalı kalmasın
+            hedefler += [g for g in self._durum.girisler if g.ad in self._susturulan and g not in hedefler]
+            self._susturulan = set()
+        for g in hedefler:
+            if g.sessiz != sessiz:
+                self._sustur(g)
+        return sessiz
+
+    def _duyulan_mikrofonlar(self):
+        dinlenen = {u.hedef for u in self._durum.dinleyenler}
+        return [g for g in self._durum.girisler if g.varsayilan or g.ad in dinlenen]
 
     def cikisi_sustur(self):
         """Kullanılan kulaklığı ya da hoparlörü susturur ya da açar."""
@@ -852,8 +869,8 @@ class Pencere(QWidget):
         if cikis != self._cikis_durumu:
             self._cikis_durumu = cikis
             self.cikis_degisti.emit(*cikis)
-        g = self._kullanilan_mikrofon()
-        sessiz = g.sessiz if g else None
+        duyulan = self._duyulan_mikrofonlar()
+        sessiz = all(g.sessiz for g in duyulan) if duyulan else None
         if sessiz != self._mikrofon_sessiz:
             self._mikrofon_sessiz = sessiz
             self.mikrofon_degisti.emit(sessiz)

@@ -102,6 +102,8 @@ Sağ tık menüsü: Kulak'ı göster, Mikrofonu sustur, Kulaklığı sustur, Pro
 
 **`Meta+Shift+M`** her yerden mikrofonu susturur ya da açar (Meta, Windows tuşudur). Tuşu KDE Sistem Ayarları > Kısayollar > Kulak bölümünden değiştirebilirsin. Windows'ta kısayol `Ctrl+Shift+F9`'dur.
 
+Kısayol varsayılan mikrofonu ve o an bir uygulamanın dinlediği mikrofonları birlikte susturur. Yalnızca Kulak açıkken çalışır; tepside durması yeterlidir.
+
 ## Discord ve benzeri uygulamalarla kullanım
 
 Kulak sesi Discord'dan önce işler, bu yüzden ikisi birlikte çalışır. Aynı işi ikisine birden yaptırmamak yeterlidir (Discord'da **Ayarlar > Ses ve Görüntü**):
