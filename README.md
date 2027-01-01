@@ -111,3 +111,7 @@ python -m unittest
 ```
 
 Tasarım ve dosya düzeni: [docs/TASARIM.md](docs/TASARIM.md). Ses panelindeki kayıtların kaynakları: [KAYNAKLAR.md](kulak/sesler/KAYNAKLAR.md).
+
+## Lisans
+
+Kulak, [GNU GPL 3.0](LICENSE) lisanslıdır: kullanabilir, değiştirebilir ve aynı lisansla paylaşabilirsin. Paketlerin içindeki kitaplıklar ve lisansları: [UCUNCU-TARAF.md](UCUNCU-TARAF.md).

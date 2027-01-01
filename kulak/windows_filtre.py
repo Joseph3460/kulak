@@ -140,7 +140,7 @@ class Baglanti:
             if eski != klasor and eski.is_dir() and (eski / "alan.bin").exists():
                 shutil.rmtree(eski, ignore_errors=True)
         self.eklenti = klasor / f"kulak_vst{self._kaynak.suffix}"
-        if not self.eklenti.is_file() or self.eklenti.stat().st_size != len(veri):
+        if not self.eklenti.is_file() or self.eklenti.read_bytes() != veri:  # başka hesap değiştirmiş olabilir
             self.eklenti.write_bytes(veri)
         boy = _PANEL_YERI + Panel.BOY
         yol = klasor / "alan.bin"

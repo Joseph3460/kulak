@@ -129,6 +129,12 @@ class Baglanti(unittest.TestCase):
         self.eq.denkle(durum(K1))
         self.assertTrue(self.eq.basarisiz())
 
+    def test_ayni_boyda_baska_eklenti_kabul_edilmez(self):
+        self.b.kapat()
+        self.b.eklenti.write_bytes(b"kot")
+        self.b = self.kur()
+        self.assertEqual(self.b.eklenti.read_bytes(), b"dll")
+
     def test_hazirlanmadan_hicbir_sey_yazilmaz(self):
         b = wf.Baglanti(SahteApo(self.k / "apo"), self.k / "veri2", self.k / "kaynak.dll")
         wf.WindowsFiltre(b, True).denkle(durum(K1))
