@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from . import sistem, tema
 from .sistem import ekranda_goster
+from .tuslar import CIKIS, MIKROFON, yazi as tus_yazisi
 
 
 class Tepsi(QObject):
@@ -17,17 +18,18 @@ class Tepsi(QObject):
         ac = self.menu.addAction("Kulak'ı göster")
         ac.triggered.connect(pencere.one_getir)
         self.menu.addSeparator()
-        self.sustur = QAction("Mikrofonu sustur" + (f" ({kisayol.tus})" if kisayol.tus else ""), self.menu)
+        self.sustur = QAction(self.menu)
         self.sustur.setCheckable(True)
         self.sustur.triggered.connect(self.mikrofon)
         self.menu.addAction(self.sustur)
-        self.cikis = QAction("Kulaklığı sustur", self.menu)
+        self.cikis = QAction(self.menu)
         self.cikis.setCheckable(True)
         self.cikis.triggered.connect(self.cikisi_sustur)
         self.menu.addAction(self.cikis)
         self.profil_menu = self.menu.addMenu("Profil")
         self.profil_menu.aboutToShow.connect(self._profilleri_doldur)
         self._profilleri_doldur()
+        self.menu.addAction("Kısayollar…").triggered.connect(pencere.kisayollari_ac)
         self.menu.addSeparator()
         self.baslangic = self.menu.addAction("Oturum açılınca başlat")
         self.baslangic.setCheckable(True)
@@ -36,12 +38,15 @@ class Tepsi(QObject):
         self.menu.addAction("Kulak'ı kapat").triggered.connect(pencere.cik)
         self.simge.setContextMenu(self.menu)
         self.simge.activated.connect(self._tiklandi)
-        kisayol.basildi.connect(self.mikrofon)
+        kisayol.basildi.connect(self._tusa_basildi)
+        kisayol.degisti.connect(self._metinler)
         pencere.mikrofon_degisti.connect(self.mikrofon_goster)
         pencere.gizlendi.connect(self._gizlendi)
         pencere.cikis_degisti.connect(self.cikis_goster)
+        self._kulaklik = True
         self.mikrofon_goster(None)
         self.cikis_goster(None, True)
+        self._metinler()
         self.simge.show()
 
     def _tiklandi(self, neden):
@@ -49,6 +54,18 @@ class Tepsi(QObject):
             self.p.close() if self.p.isVisible() else self.p.one_getir()
         elif neden == QSystemTrayIcon.ActivationReason.MiddleClick:
             self.mikrofon()
+
+    def _tusa_basildi(self, eylem):
+        if eylem == MIKROFON:
+            self.mikrofon()
+        elif eylem == CIKIS:
+            self.cikisi_sustur()
+
+    def _metinler(self):
+        for oge, yazi, eylem in ((self.sustur, "Mikrofonu sustur", MIKROFON),
+                                 (self.cikis, "Kulaklığı sustur" if self._kulaklik else "Hoparlörü sustur", CIKIS)):
+            tus = self.kisayol.tuslar.get(eylem)
+            oge.setText(f"{yazi} ({tus_yazisi(tus)})" if tus else yazi)
 
     def mikrofon(self):
         sessiz = self.p.mikrofonu_sustur()
@@ -62,11 +79,12 @@ class Tepsi(QObject):
     def cikisi_sustur(self):
         sessiz = self.p.cikisi_sustur()
         if sessiz is not None:
-            ad = "Kulaklık" if self.cikis.text().startswith("Kulak") else "Hoparlör"
+            ad = "Kulaklık" if self._kulaklik else "Hoparlör"
             ekranda_goster(f"audio-volume-{'muted' if sessiz else 'high'}", f"{ad} {'kapalı' if sessiz else 'açık'}")
 
     def cikis_goster(self, sessiz, kulaklik):
-        self.cikis.setText("Kulaklığı sustur" if kulaklik else "Hoparlörü sustur")
+        self._kulaklik = kulaklik
+        self._metinler()
         self.cikis.setChecked(bool(sessiz))
         self.cikis.setEnabled(sessiz is not None)
 

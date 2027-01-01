@@ -69,7 +69,7 @@ jobs:
         env:
           KULAK_SES_SART: "1"
           QT_QPA_PLATFORM: windows
-        run: python -X faulthandler -m unittest -v tests.test_windows
+        run: python -X faulthandler -m unittest -v tests.test_windows tests.test_tuslar
       - uses: actions/download-artifact@v4
         if: always()
         with:

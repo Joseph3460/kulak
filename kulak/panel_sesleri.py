@@ -72,6 +72,10 @@ def kullanici_sesleri(klasor=None):
     return sorted(p.stem for p in _klasor(klasor).glob("*.f32"))
 
 
+def var_mi(ad, klasor=None):
+    return ad in HAZIR or ad in kullanici_sesleri(klasor)
+
+
 @cache
 def _hazir(ad):
     return array.array("f", HAZIR[ad][1]())

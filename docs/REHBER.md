@@ -98,11 +98,24 @@ Hazır profiller o an kullandığın cihazlara uygulanır; ses düzeyine ve aç�
 
 Pencereyi kapatınca Kulak tepside çalışmayı sürdürür. Simgeye tıklamak pencereyi açıp gizler, orta tuş mikrofonu susturur. Mikrofon kapalıyken simgede kırmızı ✕ görünür.
 
-Sağ tık menüsü: Kulak'ı göster, Mikrofonu sustur, Kulaklığı sustur, Profil, Oturum açılınca başlat, Kulak'ı kapat.
+Sağ tık menüsü: Kulak'ı göster, Mikrofonu sustur, Kulaklığı sustur, Profil, Kısayollar, Oturum açılınca başlat, Kulak'ı kapat.
 
-**`Meta+Shift+M`** her yerden mikrofonu susturur ya da açar (Meta, Windows tuşudur). Tuşu KDE Sistem Ayarları > Kısayollar > Kulak bölümünden değiştirebilirsin. Windows'ta kısayol `Ctrl+Shift+F9`'dur.
+**`Meta+Shift+M`** her yerden mikrofonu susturur ya da açar (Meta, Windows tuşudur). Windows'ta ilk tuş `Ctrl+Shift+F9`'dur. Kısayol varsayılan mikrofonu ve o an bir uygulamanın dinlediği mikrofonları birlikte susturur.
 
-Kısayol varsayılan mikrofonu ve o an bir uygulamanın dinlediği mikrofonları birlikte susturur. Yalnızca Kulak açıkken çalışır; tepside durması yeterlidir.
+### Tuş atama
+
+Sağ üstteki **Kısayollar** düğmesi (ya da tepsi menüsündeki **Kısayollar…**) pencereyi açar. Mikrofonu susturma, kulaklığı susturma, her ses efekti ve "Çalan sesi durdur" için ayrı tuş verebilirsin.
+
+![Kısayollar penceresi](goruntuler/kisayollar.png)
+
+1. Satırdaki düğmeye bas, **Tuşlara bas…** yazar.
+2. Klavyede yeni tuşlara bas; hemen kaydedilir. Vazgeçmek için Esc.
+3. **✕** tuşu kaldırır.
+
+- Yazı yazarken karışmasın diye harf ve rakamlar Ctrl, Alt ya da Windows tuşuyla birlikte atanır. F1-F12 tek başına olur, ama o zaman oyunda ve öteki programlarda o tuş çalışmaz.
+- Tuşu başka bir program kullanıyorsa Kulak söyler ve eskisini korur. Kulak'ın kendi içinde kullanılan bir tuş yeni işe geçer.
+- Ses efektinin tuşu, ses panelindeki son düzeyi ve "Bana da çal" seçimini kullanır.
+- Kısayollar yalnızca Kulak açıkken çalışır; tepside durması yeterlidir. Linux'ta KDE Plasma gerekir.
 
 ## Discord ve benzeri uygulamalarla kullanım
 

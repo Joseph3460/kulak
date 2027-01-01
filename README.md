@@ -29,7 +29,8 @@ Linux ve Windows için kulaklık ve mikrofon yöneticisi. Kulaklığı ve mikrof
 - Oyun/sohbet dengesi: tek sürgüyle oyunu kısıp Discord'u öne çıkarma
 - Mikrofonunu o an hangi uygulamaların kullandığını gösterir
 - Oyun, Toplantı, Müzik profilleri ve kendi profillerin
-- Sistem tepsisi, `Meta+Shift+M` ile mikrofonu susturma, oturum açılınca başlama
+- Susturma ve her ses efekti için kendi seçtiğin klavye kısayolları
+- Sistem tepsisi, oturum açılınca başlama
 
 | Efektler | Ses paneli |
 |---|---|

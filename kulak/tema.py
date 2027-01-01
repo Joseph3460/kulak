@@ -23,6 +23,7 @@ _GENEL = Template("""
 QLabel, QCheckBox { color: $metin; background: transparent; }
 QLabel[sonuk="true"] { color: $sonuk; }
 #hata { background: #b3372f; color: white; padding: 10px 20px; }
+QLabel#bilgi { color: $metin; font-weight: 600; }
 #kart { background: $kart; border-radius: 14px; }
 QToolTip { background: $kart; color: $metin; border: 1px solid $oluk; padding: 4px; }
 
@@ -37,6 +38,7 @@ QPushButton:pressed, QToolButton:pressed, QPushButton:checked, QToolButton:check
 QPushButton:focus, QToolButton:focus, QComboBox:focus { border-color: $sari; }
 QPushButton:disabled, QToolButton:disabled, QComboBox:disabled {
     background: transparent; color: $sonuk; border: 1px solid $oluk; margin-top: 3px; font-weight: normal; }
+QPushButton[bos="true"] { color: $sonuk; font-weight: normal; }
 QToolButton#sustur:checked { background: $kirmizi; }
 QPushButton#profil_kaydet { background: $sari; color: $murekkep; }
 

@@ -54,7 +54,7 @@ def main():
     sunucu.listen(soket)
 
     kisayol = Kisayol(kimlik)
-    kisayol.kaydol()
+    pencere.kisayollari_bagla(kisayol)
     tepsi_var = QSystemTrayIcon.isSystemTrayAvailable()
     pencere.arka_planda = tepsi_var or args.gizli
     tepsi = Tepsi(pencere, kisayol)

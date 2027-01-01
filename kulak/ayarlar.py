@@ -67,6 +67,22 @@ class Ayarlar:
         self._veri["sohbet"] = dict(secim)
         self.kaydet()
 
+    def tuslar(self) -> dict[str, str]:
+        t = self._veri.get("tuslar")
+        return dict(t) if isinstance(t, dict) else {}
+
+    def panel(self) -> tuple[int, bool]:
+        """Ses panelinin düzeyi ve sesi kulaklığa da verip vermediği."""
+        try:
+            guc, bana = self._veri["panel"]
+            return max(1, min(100, int(guc))), bool(bana)
+        except (KeyError, TypeError, ValueError):
+            return 60, True
+
+    def yaz(self, ad, deger):
+        self._veri[ad] = deger
+        self.kaydet()
+
     def bayrak(self, ad) -> bool:
         return self._veri.get(ad) is True
 

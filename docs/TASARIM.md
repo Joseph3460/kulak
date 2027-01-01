@@ -56,6 +56,12 @@ Kapsam dışı: markaya özel ayarlar (RGB ışık vb.).
 - Tek kanallı cihazda denge yoktur.
 - Kullanıcının KDE'de verdiği özel cihaz adı korunur.
 
+## Kısayollar
+
+- `tuslar.py` tuş çözme ve atama kurallarını tutar, işletim sistemini bilmez. `kisayol.py` tuşları KDE'ye, `windows_masaustu.py` Windows'a bağlar.
+- KDE aynı tuşu iki programa vermeyi engellemez; bu yüzden atamadan önce sahibi sorulur. KDE ayarlarından değiştirilen tuş Kulak'a da yansır.
+- Ses efektlerinden birinin tuşu varsa mikrofon filtresi önceden açılır, ilk basışta ses kaçmaz.
+
 ## Windows sürümü
 
 - `sistem.py` işletim sistemine göre katmanı seçer. Arayüz iki sistemde de aynı komut listelerini üretir (`set-sink-volume` gibi); `windows_ses.py` onları Core Audio çağrılarına çevirir.

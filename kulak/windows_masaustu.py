@@ -5,53 +5,72 @@ import sys
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QLabel
 
-TUS = "Ctrl+Shift+F9"
-_DEGISTIRICI, _KOD = 0x0002 | 0x0004 | 0x4000, 0x78  # Ctrl, Shift, basılı tutunca yineleme; F9
+from .tuslar import Kisayollar, windows_kodu
+
+_YINELEME_YOK = 0x4000  # basılı tutunca bir kez
 _WM_HOTKEY, _WM_QUIT = 0x0312, 0x0012
 _CALISTIR = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
-class Kisayol(QObject):
-    """Kısayolu kendi iş parçacığında bekler; pencere mesajlarını yavaşlatmaz."""
+class Kisayol(Kisayollar):
+    """Tuşları kendi iş parçacığında bekler; pencere mesajlarını yavaşlatmaz. Liste değişince yeniden kurulur."""
 
-    basildi = Signal()
+    varsayilan = "Ctrl+Shift+F9"
 
-    def __init__(self, bilesen="kulak", ust=None):
-        super().__init__(ust)
-        self.tus = ""
-        self._is = self._no = None
+    def _baslat(self):
+        self._bagli, self._is, self._no = {}, None, None
+        return True
 
-    def kaydol(self):
-        hazir = threading.Event()
-        self._is = threading.Thread(target=self._bekle, args=(hazir,), name="kulak-kisayol", daemon=True)
-        self._is.start()
-        hazir.wait(2)
-        return bool(self.tus)
+    def _bagla(self, eylem, tus):
+        kod = windows_kodu(tus)
+        if not kod:
+            return False
+        self._bagli[eylem] = kod
+        if eylem in self._yenile():  # Windows ya da başka program kullanıyor
+            del self._bagli[eylem]
+            self._yenile()
+            return False
+        return True
 
-    def _bekle(self, hazir):
+    def _birak(self, eylem):
+        if self._bagli.pop(eylem, None):
+            self._yenile()
+
+    def _yenile(self):
+        """Bütün tuşları yeniden bağlar, bağlanamayanları döndürür."""
+        if self._is:
+            import ctypes
+            ctypes.WinDLL("user32").PostThreadMessageW(self._no, _WM_QUIT, 0, 0)
+            self._is.join(2)
+            self._is = None
+        olmayan, hazir = set(), threading.Event()
+        if self._bagli:
+            self._is = threading.Thread(target=self._bekle, args=(list(self._bagli.items()), olmayan, hazir),
+                                        name="kulak-kisayol", daemon=True)
+            self._is.start()
+            hazir.wait(2)
+        return olmayan
+
+    def _bekle(self, liste, olmayan, hazir):
         import ctypes
         from ctypes import wintypes
         u = ctypes.WinDLL("user32")
         self._no = ctypes.WinDLL("kernel32").GetCurrentThreadId()
-        tamam = u.RegisterHotKey(None, 1, _DEGISTIRICI, _KOD)  # başka program kullanıyorsa 0 döner
-        self.tus = TUS if tamam else ""
-        hazir.set()
         m = wintypes.MSG()
-        while tamam and u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
-            if m.message == _WM_HOTKEY:
-                self.basildi.emit()
-        if tamam:
-            u.UnregisterHotKey(None, 1)
-
-    def birak(self):
-        if self._is and self._is.is_alive():
-            import ctypes
-            ctypes.WinDLL("user32").PostThreadMessageW(self._no, _WM_QUIT, 0, 0)
-            self._is.join(1)
+        u.PeekMessageW(ctypes.byref(m), None, 0, 0, 0)  # ileti kuyruğunu kurar, yoksa erken gelen kapatma kaybolur
+        for no, (eylem, (bayrak, vk)) in enumerate(liste, 1):
+            if not u.RegisterHotKey(None, no, bayrak | _YINELEME_YOK, vk):
+                olmayan.add(eylem)
+        hazir.set()
+        while u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
+            if m.message == _WM_HOTKEY and m.wParam <= len(liste):
+                self.basildi.emit(liste[m.wParam - 1][0])
+        for no in range(1, len(liste) + 1):
+            u.UnregisterHotKey(None, no)
 
 
 _gosterge = None

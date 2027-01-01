@@ -23,7 +23,7 @@ Sonradan yeni bir kulaklık alırsan kartında **Nasıl açarım?** düğmesi ç
 
 | Konu | Windows'ta |
 |---|---|
-| Mikrofonu susturma kısayolu | `Ctrl+Shift+F9`, değiştirilemez |
+| Mikrofonu susturma kısayolu | İlk tuş `Ctrl+Shift+F9`; **Kısayollar** düğmesinden değişir |
 | Mikrofon sesi | En çok %100 |
 | Pil seviyesi | Bluetooth kulaklık bilgisini Windows'a bildiriyorsa görünür |
 | Uygulamayı başka cihaza verme | Bazı uygulamalar yeni cihaza ancak yeniden açılınca geçer |

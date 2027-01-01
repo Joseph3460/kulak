@@ -12,15 +12,16 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QFileIconP
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from . import denetim, efektler, gurultu, profiller, sistem, tema
-from .acilir import EfektPenceresi, PanelPenceresi, YardimPenceresi
+from .acilir import EfektPenceresi, KisayolPenceresi, PanelPenceresi, YardimPenceresi
 from .ayarlar import Ayarlar
 from .cozumleyici import Cihaz, Durum, Tur, Uygulama
 from .ekolayzer import BANTLAR, HAZIR, OZEL, SINIR, EkAyar
 from .gurultu import SEVIYELER, GurultuAyar
-from .panel_sesleri import yukle as ses_yukle
+from .panel_sesleri import var_mi as ses_var_mi, yukle as ses_yukle
 from .parcalar import Anahtar, Kaydirici, emoji_simge, imlecle, koyu_mu, sonuk, tema_simgesi
 from .pil import pil_bul
 from .ses_degistirici import KENDI, SESLER
+from .tuslar import DUR, SES
 from .sohbet import SohbetDengesi
 from .sinama import seviye, test_sesi
 
@@ -701,7 +702,7 @@ class Pencere(QWidget):
         self._piller = []
         self._panel = None  # ses paneli ilk açılışta kurulur
         self._onizleme = None
-        self.acilir = None
+        self.acilir = self.kisayol = None
         self._mikrofon_sessiz = self._cikis_durumu = "bilinmiyor"
         self._susturulan = set()  # kısayolun kapattığı mikrofonlar
         self._profil_uygulaniyor = False
@@ -921,19 +922,73 @@ class Pencere(QWidget):
         w.hata.connect(self._hata_goster)
         self._acilir_ac(w)
 
-    def _panel_ac(self, ad):
+    # --- kısayollar ---
+    def kisayollari_bagla(self, kisayol):
+        """Kayıtlı tuşları etkinleştirir. Susturma tuşlarını tepsi, ses efektlerininkini pencere karşılar."""
+        self.kisayol = kisayol
+        kisayol.kaydol({e: t for e, t in self._ayarlar.tuslar().items()
+                        if not e.startswith(SES) or ses_var_mi(e.removeprefix(SES))})
+        kisayol.degisti.connect(self._tuslar_degisti)
+        kisayol.basildi.connect(self._tusa_basildi)
+        self.kisayol_d.show()
+        self._panel_hazirla()
+
+    def kisayollari_ac(self):
+        self.one_getir()
+        self._acilir_ac(KisayolPenceresi(self, self.kisayol))
+
+    def _tuslar_degisti(self):
+        try:
+            self._ayarlar.yaz("tuslar", self.kisayol.tuslar)
+        except OSError as e:
+            self._hata_goster(f"Kısayollar kaydedilemedi: {e.strerror}")
+        self._panel_hazirla()
+
+    def _tusa_basildi(self, eylem):
+        if eylem == DUR:
+            self._panel_dur()
+        elif eylem.startswith(SES) and self._panel_kur():
+            self._panel_hazirla()
+            self._panel_cal(eylem.removeprefix(SES), *self._panel_ayari())
+
+    def _panel_hazirla(self):
+        """Seslerden birinin tuşu varsa mikrofon filtresini önceden açar; ilk basışta ses kaçmasın."""
+        if not self.kisayol or not any(e.startswith(SES) for e in self.kisayol.tuslar) or not self._panel_kur():
+            return
+        uygulaniyor, self._profil_uygulaniyor = self._profil_uygulaniyor, True  # seçili profil bırakılmasın
+        for g in self._duyulan_mikrofonlar():
+            if g.ad in self.kartlar:
+                self.kartlar[g.ad].gurultu.paneli_ac()
+        self._profil_uygulaniyor = uygulaniyor
+
+    def _panel_kur(self):
         if not self._panel:
             self._panel = sistem.panel_ac(f"kulak-panel-{os.getpid()}-{id(self):x}")
-            if not self._panel:
-                self._hata_goster("Ses paneli açılamadı. Kulak'ı kapatıp yeniden aç.")
-                return
+        return bool(self._panel)
+
+    def _panel_ayari(self):
+        return self._ayarlar.panel()
+
+    def _panel_ayarla(self, guc, bana):
+        try:
+            self._ayarlar.yaz("panel", [guc, bana])
+        except OSError as e:
+            self._hata_goster(f"Ayarlar kaydedilemedi: {e.strerror}")
+
+    def _panel_ac(self, ad):
+        if not self._panel_kur():
+            self._hata_goster("Ses paneli açılamadı. Kulak'ı kapatıp yeniden aç.")
+            return
         # Görüşmedeki uygulama başka bir mikrofon kullanıyor olabilir
-        for m in {ad} | {u.hedef for u in self._durum.dinleyenler} | {g.ad for g in self._durum.girisler if g.varsayilan}:
+        for m in {ad} | {g.ad for g in self._duyulan_mikrofonlar()}:
             if m in self.kartlar:
                 self.kartlar[m].gurultu.paneli_ac()
-        w = PanelPenceresi(self, ad, self._ses_sorunu)
+        w = PanelPenceresi(self, ad, self._ses_sorunu, self._panel_ayari(), self.kisayol and self.kisayol.tuslar)
         w.calindi.connect(self._panel_cal)
         w.durduruldu.connect(self._panel_dur)
+        w.ayar_degisti.connect(self._panel_ayarla)
+        w.silindi.connect(lambda ses: self.kisayol and self.kisayol.ata(SES + ses, ""))
+        w.tus_istendi.connect(self.kisayollari_ac)
         self._acilir_ac(w)
 
     def _panel_cal(self, ad, guc, bana_da):
@@ -1030,6 +1085,12 @@ class Pencere(QWidget):
         for w in (etiket, self.profil, kaydet, self.profil_sil_d):
             d.addWidget(w)
         d.addStretch()
+        self.kisayol_d = QPushButton("Kısayollar")
+        self.kisayol_d.setIcon(emoji_simge("⌨️"))
+        self.kisayol_d.setToolTip("Susturma ve ses efektleri için tuş ata")
+        self.kisayol_d.clicked.connect(self.kisayollari_ac)
+        self.kisayol_d.hide()
+        d.addWidget(self.kisayol_d)
         return d
 
     def profil_adlari(self):
@@ -1152,6 +1213,7 @@ class Pencere(QWidget):
             self.acilir.close()
         self._dinleme_denetle()
         self._filtre_denkle()
+        self._panel_hazirla()
         self._sessizligi_bildir()
 
     def _filtre_degisti(self, yonetici, cihaz, ayar):

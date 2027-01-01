@@ -455,20 +455,6 @@ class GercekWindows(unittest.TestCase):
         s.durdur()
         self.assertEqual(hatalar, [])
 
-    def test_kisayol(self):
-        import ctypes
-        k = sistem.Kisayol("deneme")
-        geldi = []
-        k.basildi.connect(lambda: geldi.append(1))
-        self.assertTrue(k.kaydol())
-        self.assertEqual(k.tus, "Ctrl+Shift+F9")
-        for bayrak in (0, 2):
-            for tus in (0x11, 0x10, 0x78):
-                ctypes.windll.user32.keybd_event(tus, 0, bayrak, 0)
-        bekle(500)
-        k.birak()
-        self.assertEqual(geldi, [1])
-
     def test_oturum_acilisi(self):
         from kulak import windows_masaustu as m
         self.assertFalse(m.acik_mi("KulakDeneme"))
