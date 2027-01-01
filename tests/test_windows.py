@@ -213,6 +213,42 @@ class MikrofonKisayolu(unittest.TestCase):
         self.assertEqual(self.bas(), (True, [("d", "1")]))
 
 
+class SesCalma(unittest.TestCase):
+    def test_anlik_bosalma_sesi_kesmez(self):
+        """Yavaş bilgisayarda akış veri bitmeden boşalabilir; ses ancak veri bitince durdurulur."""
+        from PySide6.QtCore import QObject, Signal
+        from PySide6.QtMultimedia import QAudio
+        from kulak import qt_ses
+
+        class SahteCikis(QObject):
+            stateChanged = Signal(object)
+            duran = 0
+
+            def __init__(self, _aygit, _bicim, ust):
+                super().__init__(ust)
+                SahteCikis.son = self
+
+            def start(self, veri):
+                self.veri = veri
+
+            def stop(self):
+                self.duran += 1
+
+        hatalar = []
+        with mock.patch.object(qt_ses, "QAudioSink", SahteCikis), mock.patch.object(qt_ses, "_aygit", return_value=True):
+            qt_ses.cal(uyg, "x", bytes(44 + 4000), hatalar.append)
+            c = SahteCikis.son
+            c.stateChanged.emit(QAudio.State.ActiveState)
+            c.veri.read(1000)
+            c.stateChanged.emit(QAudio.State.IdleState)
+            self.assertEqual(c.duran, 0)
+            c.stateChanged.emit(QAudio.State.ActiveState)
+            c.veri.read(3000)
+            c.stateChanged.emit(QAudio.State.IdleState)
+            self.assertEqual(c.duran, 1)
+        self.assertEqual(hatalar, [])
+
+
 class ApoArayuz(unittest.TestCase):
     """Equalizer APO eksikken filtreler kapalı durur ve ne yapılacağı yazar."""
 

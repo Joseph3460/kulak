@@ -97,7 +97,7 @@ def cal(ust, kimlik, wav, hata):
         nonlocal basladi
         if d == QAudio.State.ActiveState:
             basladi = True
-        elif d == QAudio.State.IdleState:  # veri bitti
+        elif d == QAudio.State.IdleState and veri.atEnd():  # bitmeden boşaldıysa kendiliğinden sürer
             cikis.stop()
         elif d == QAudio.State.StoppedState:
             # Veri bitince de bazı sürücüler hata kodu bırakır; yalnızca hiç başlamadıysa sorundur
